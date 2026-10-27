@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   UNKNOWN_ROUTE_TYPE,
   countEnabledSegments,
+  dayOptionGroups,
   filterByRouteType,
   highlightedSegments,
   incompleteNotice,
@@ -285,5 +286,35 @@ describe("highlightedSegments", () => {
     // 0: 10<=14 & drop 10>=4 -> flagged. 1: 18>14 -> not. 2: null -> not.
     // 3: 6<=14 & drop 14>=4 -> flagged.
     expect(flagged).toEqual(new Set([0, 3]));
+  });
+});
+
+describe("dayOptionGroups", () => {
+  const days = [
+    { date: "2026-09-22", path: "2026-09-22" },
+    { date: "2026-10-22", path: "2026-10-22" },
+    { date: "2026-09-30", path: "2026-09-30" },
+    { date: "2026-10-01", path: "2026-10-01" },
+  ];
+  const groups = dayOptionGroups(
+    days,
+    new Map([["2026-09-22", "reduced_service"]]),
+  );
+
+  it("groups by month, newest first, whatever the index order", () => {
+    expect(groups.map((g) => g.label)).toEqual(["October 2026", "September 2026"]);
+    expect(groups.map((g) => g.options.map((o) => o.value))).toEqual([
+      ["2026-10-22", "2026-10-01"],
+      ["2026-09-30", "2026-09-22"],
+    ]);
+  });
+
+  it("labels days without year or leading zero", () => {
+    expect(groups[0].options[0].label).toBe("Thu 22 Oct");
+    expect(groups[0].options[1].label).toBe("Thu 1 Oct");
+  });
+
+  it("appends the exclusion reason with spaces", () => {
+    expect(groups[1].options[1].label).toBe("Tue 22 Sep · reduced service");
   });
 });

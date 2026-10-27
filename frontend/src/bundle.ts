@@ -164,3 +164,45 @@ export function highlightedSegments(
   }
   return flagged;
 }
+
+export interface DayOptionGroup {
+  label: string;
+  options: { value: string; label: string }[];
+}
+
+// Names by hand, not Intl: browsers' ICU builds disagree on en-GB ("Sept",
+// "Thu, 22 Oct"). UTC getters keep labels off the viewer's timezone.
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+/**
+ * Day dropdown content: one group per calendar month, newest first. Sorts by
+ * date itself; an excluded day carries its reason after " · ".
+ */
+export function dayOptionGroups(
+  days: { date: string; path: string }[],
+  excludedReason: Map<string, string>,
+): DayOptionGroup[] {
+  const groups: DayOptionGroup[] = [];
+  const sorted = [...days].sort((a, b) => b.date.localeCompare(a.date));
+  for (const d of sorted) {
+    const at = new Date(`${d.date}T00:00:00Z`);
+    const month = MONTHS[at.getUTCMonth()];
+    const groupLabel = `${month} ${at.getUTCFullYear()}`;
+    let group = groups[groups.length - 1];
+    if (group?.label !== groupLabel) {
+      group = { label: groupLabel, options: [] };
+      groups.push(group);
+    }
+    const day = `${WEEKDAYS[at.getUTCDay()]} ${at.getUTCDate()} ${month.slice(0, 3)}`;
+    const reason = excludedReason.get(d.date);
+    group.options.push({
+      value: d.path,
+      label: reason ? `${day} · ${reason.replaceAll("_", " ")}` : day,
+    });
+  }
+  return groups;
+}
