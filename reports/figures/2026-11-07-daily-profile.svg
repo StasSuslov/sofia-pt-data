@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 420" width="820" height="420" font-family="Helvetica,Arial,sans-serif">
+<rect width="820" height="420" fill="#ffffff"/>
+<text x="60" y="24" font-size="15" font-weight="bold" fill="#111">Median speed by time of day, Sofia surface network</text>
+<text x="60" y="42" font-size="12" fill="#555">Typical weekday, 2026-10-13 to 2026-10-30 (14 weekdays). Shaded: the hours a timetable calls peak.</text>
+<text x="60" y="382" font-size="11" fill="#555">Thin grey: fewer than 1,000 segments carry a median in that slot. Night runs on night routes, so it is a different network, not a faster one.</text>
+<rect x="292.4" y="56" width="46.5" height="280" fill="#ffd9c7"/>
+<rect x="571.3" y="56" width="62.0" height="280" fill="#ffd9c7"/>
+<line x1="60" y1="336.0" x2="796" y2="336.0" stroke="#dcdcdc" stroke-width="1"/>
+<text x="52" y="340.0" font-size="11" text-anchor="end" fill="#555">0</text>
+<line x1="60" y1="289.3" x2="796" y2="289.3" stroke="#dcdcdc" stroke-width="1"/>
+<text x="52" y="293.3" font-size="11" text-anchor="end" fill="#555">5</text>
+<line x1="60" y1="242.7" x2="796" y2="242.7" stroke="#dcdcdc" stroke-width="1"/>
+<text x="52" y="246.7" font-size="11" text-anchor="end" fill="#555">10</text>
+<line x1="60" y1="196.0" x2="796" y2="196.0" stroke="#dcdcdc" stroke-width="1"/>
+<text x="52" y="200.0" font-size="11" text-anchor="end" fill="#555">15</text>
+<line x1="60" y1="149.3" x2="796" y2="149.3" stroke="#dcdcdc" stroke-width="1"/>
+<text x="52" y="153.3" font-size="11" text-anchor="end" fill="#555">20</text>
+<line x1="60" y1="102.7" x2="796" y2="102.7" stroke="#dcdcdc" stroke-width="1"/>
+<text x="52" y="106.7" font-size="11" text-anchor="end" fill="#555">25</text>
+<line x1="60" y1="56.0" x2="796" y2="56.0" stroke="#dcdcdc" stroke-width="1"/>
+<text x="52" y="60.0" font-size="11" text-anchor="end" fill="#555">30</text>
+<text x="60.0" y="354.0" font-size="11" text-anchor="middle" fill="#555">00:00</text>
+<text x="153.0" y="354.0" font-size="11" text-anchor="middle" fill="#555">03:00</text>
+<text x="245.9" y="354.0" font-size="11" text-anchor="middle" fill="#555">06:00</text>
+<text x="338.9" y="354.0" font-size="11" text-anchor="middle" fill="#555">09:00</text>
+<text x="431.9" y="354.0" font-size="11" text-anchor="middle" fill="#555">12:00</text>
+<text x="524.8" y="354.0" font-size="11" text-anchor="middle" fill="#555">15:00</text>
+<text x="617.8" y="354.0" font-size="11" text-anchor="middle" fill="#555">18:00</text>
+<text x="710.8" y="354.0" font-size="11" text-anchor="middle" fill="#555">21:00</text>
+<polyline points="60.0,125.9 67.7,117.6" fill="none" stroke="#1a4f8a" stroke-width="2.5"/>
+<polyline points="67.7,117.6 75.5,103.3 83.2,118.4 91.0,134.2 98.7,107.7 106.5,90.1 114.2,104.5 122.0,110.7 129.7,96.9 137.5,92.5 145.2,92.1 153.0,104.7 160.7,99.1 168.5,91.9 176.2,110.1 184.0,109.8 191.7,117.0 199.5,108.7" fill="none" stroke="#9aa5b1" stroke-width="1.2" stroke-dasharray="4 3"/>
+<polyline points="199.5,108.7 207.2,119.0 214.9,129.4 222.7,128.2 230.4,137.1 238.2,138.4 245.9,138.1 253.7,140.5 261.4,144.5 269.2,147.4 276.9,151.3 284.7,156.8 292.4,165.7 300.2,169.4 307.9,167.8 315.7,165.6 323.4,164.0 331.2,161.1 338.9,156.9 346.7,152.8 354.4,153.6 362.1,155.7 369.9,154.5 377.6,154.1 385.4,155.2 393.1,153.7 400.9,156.6 408.6,155.1 416.4,156.8 424.1,156.6 431.9,158.7 439.6,158.3 447.4,158.7 455.1,159.2 462.9,159.9 470.6,158.1 478.4,159.3 486.1,159.6 493.9,159.7 501.6,158.3 509.3,158.5 517.1,157.0 524.8,160.2 532.6,155.9 540.3,157.5 548.1,159.6 555.8,161.6 563.6,161.4 571.3,166.3 579.1,168.1 586.8,173.1 594.6,173.0 602.3,173.5 610.1,172.4 617.8,170.0 625.6,163.6 633.3,158.8 641.1,157.4 648.8,155.9 656.5,152.7 664.3,148.3 672.0,148.9 679.8,147.2 687.5,141.9 695.3,143.9 703.0,143.2 710.8,143.8 718.5,143.6 726.3,142.5 734.0,145.3 741.8,143.1 749.5,143.7 757.3,142.1 765.0,140.9 772.8,137.5 780.5,137.1 788.3,133.2 796.0,126.8" fill="none" stroke="#1a4f8a" stroke-width="2.5"/>
+<text x="14" y="46" font-size="11" fill="#555">km/h</text>
+<text x="60" y="400" font-size="11" fill="#555">The y axis starts at zero on purpose: rescaled to the data, a range of 2.4 km/h would look like a rush hour.</text>
+</svg>
