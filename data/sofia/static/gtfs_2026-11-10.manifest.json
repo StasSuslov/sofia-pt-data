@@ -1,0 +1,13 @@
+{
+  "file": "gtfs_2026-11-10.zip",
+  "source_url": "https://gtfs.sofiatraffic.bg/api/v1/static",
+  "downloaded_at": "2026-11-10T02:05:03.547372+00:00",
+  "zip_sha256": "7608640ac161321419f397be185c4f2722a8059e15777f6ed178ff90aa435bf5",
+  "content_hash": "890276f811af90851ca6a461b3c43dce546d1ae110405ad16bb0ed76b5194fa6",
+  "size_bytes": 18925164,
+  "member_count": 13,
+  "feed_version": "1.1",
+  "feed_start_date": "20261110",
+  "feed_end_date": "20271110",
+  "feed_publisher_name": "Theoremus"
+}

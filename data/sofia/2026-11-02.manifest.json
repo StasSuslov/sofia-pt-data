@@ -29,5 +29,7 @@
   "day_seconds": 86400,
   "local_lag_sec": null,
   "expected_polls": 1920.0,
-  "coverage_pct": 100.0
+  "coverage_pct": 100.0,
+  "remote_verified": true,
+  "remote_verified_at": "2026-11-07T20:57:33.472025+00:00"
 }
