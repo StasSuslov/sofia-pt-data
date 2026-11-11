@@ -63,6 +63,32 @@ def pack_rt_zip(verified_days: list[dict], out_path: Path) -> None:
             _pack_day(archive, day)
 
 
+def pack_stored_zip(
+    files: list[Path],
+    out_path: Path,
+    extra: dict[str, bytes] | None = None,
+) -> None:
+    """Write a ZIP_STORED zip of files (original names) plus extra members.
+
+    Stored, not deflated: the inputs are already compressed, recompressing
+    them wastes CPU for no size gain.
+
+    Args:
+        files: Files to add under their own names, in the order given.
+        out_path: Zip file to create.
+        extra: Generated members, name to bytes, added after the files.
+    """
+    with zipfile.ZipFile(
+        out_path,
+        'w',
+        compression=zipfile.ZIP_STORED,
+    ) as archive:
+        for path in files:
+            archive.write(path, arcname=path.name)
+        for name, payload in (extra or {}).items():
+            archive.writestr(name, payload)
+
+
 def pack_static_zip(snapshots: list[dict], out_path: Path) -> None:
     """Write the static zip: each snapshot beside its manifest, stored.
 
@@ -70,17 +96,14 @@ def pack_static_zip(snapshots: list[dict], out_path: Path) -> None:
         snapshots: Output of find_static_snapshots().
         out_path: Zip file to create.
     """
-    with zipfile.ZipFile(
+    pack_stored_zip(
+        [
+            path
+            for snap in snapshots
+            for path in (snap['zip_path'], snap['manifest_path'])
+        ],
         out_path,
-        'w',
-        compression=zipfile.ZIP_STORED,
-    ) as archive:
-        for snap in snapshots:
-            archive.write(snap['zip_path'], arcname=snap['zip_path'].name)
-            archive.write(
-                snap['manifest_path'],
-                arcname=snap['manifest_path'].name,
-            )
+    )
 
 
 def write_sha256sums(out_dir: Path, artifact_paths: list[Path]) -> Path:

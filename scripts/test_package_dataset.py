@@ -1,9 +1,12 @@
 """Tests for package_dataset: verification, snapshots, packing, sums."""
 
+import datetime as dt
 import gzip
 import hashlib
+import io
 import json
 import sys
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -487,6 +490,241 @@ def test_run_prefix_comes_from_dir_name(tmp_path: Path):
 
     assert packed['rt_zip_path'].name.startswith('plovdiv-rt_')
     assert packed['static_zip_path'].name.startswith('plovdiv-gtfs-static_')
+
+
+# ─── alerts and trip updates ─────────────────────────────────────────────────
+
+FEED_START = '2026-10-17'
+FEED_END = '2026-10-31'
+DST_FIRST_HOUR = '2026-10-24T20'
+DST_HOURS_WRITTEN = 27
+DST_DAY_HOURS = 25
+BIG_TAR_MEMBERS = 50
+TRUNCATED_TAIL_BYTES = 20
+
+
+def write_tu(data_dir: Path, hour: str, *, members: int = 2) -> Path:
+    """Write tripupdates/tu_<hour>Z.tar.xz with `members` small members."""
+    path = data_dir / 'tripupdates' / f'tu_{hour}Z.tar.xz'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(path, 'w:xz') as tar:
+        for number in range(members):
+            member = tarfile.TarInfo(f'{number}.pb')
+            member.size = len(hour)
+            tar.addfile(member, io.BytesIO(hour.encode()))
+    return path
+
+
+def write_alert(data_dir: Path, stamp: str) -> Path:
+    """Write alerts/alerts_<stamp>Z.pb.gz, a tiny real gzip."""
+    directory = data_dir / 'alerts'
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f'alerts_{stamp}Z.pb.gz'
+    path.write_bytes(gzip.compress(stamp.encode()))
+    return path
+
+
+def _run_feeds(tmp_path: Path, data_dir: Path, start: str, end: str) -> dict:
+    static_dir = data_dir / 'static'
+    static_dir.mkdir(parents=True, exist_ok=True)
+    for day in date_range(start, end):
+        write_day(data_dir, day, polls=None)
+    return run(data_dir, static_dir, start, end, tmp_path / 'out')
+
+
+def _run_default(tmp_path: Path, data_dir: Path) -> dict:
+    return _run_feeds(tmp_path, data_dir, FEED_START, FEED_END)
+
+
+def _out_zips(tmp_path: Path) -> list:
+    return list((tmp_path / 'out').glob('*.zip'))
+
+
+def _unix(stamp: str) -> int:
+    parsed = dt.datetime.fromisoformat(stamp)
+    return int(parsed.replace(tzinfo=dt.UTC).timestamp())
+
+
+def test_trip_updates_window_boundaries(tmp_path: Path, data_dir: Path):
+    """Local midnight in EEST/EET bounds the hours, DST day has 25."""
+    hours = (
+        '2026-10-16T20',
+        '2026-10-16T21',
+        '2026-10-31T21',
+        '2026-10-31T22',
+    )
+    for hour in hours:
+        write_tu(data_dir, hour)
+
+    packed = _run_default(tmp_path, data_dir)
+
+    names = [path.name for path in packed['tripupdates']['paths']]
+    assert names == ['tu_2026-10-16T21Z.tar.xz', 'tu_2026-10-31T21Z.tar.xz']
+    with zipfile.ZipFile(packed['tripupdates_zip_path']) as archive:
+        assert archive.namelist() == names
+        assert {entry.compress_type for entry in archive.infolist()} == {
+            zipfile.ZIP_STORED,
+        }
+    assert packed['tripupdates']['member_count'] == 4
+
+
+def test_trip_updates_dst_day_has_extra_hour(tmp_path: Path, data_dir: Path):
+    """2026-10-25 local spans tu_2026-10-24T21Z .. tu_2026-10-25T21Z."""
+    start = dt.datetime.fromisoformat(DST_FIRST_HOUR)
+    for offset in range(DST_HOURS_WRITTEN):
+        hour = start + dt.timedelta(hours=offset)
+        write_tu(data_dir, hour.strftime('%Y-%m-%dT%H'), members=1)
+
+    packed = _run_feeds(tmp_path, data_dir, '2026-10-25', '2026-10-25')
+
+    names = [path.name for path in packed['tripupdates']['paths']]
+    assert len(names) == DST_DAY_HOURS
+    assert names[0] == 'tu_2026-10-24T21Z.tar.xz'
+    assert names[-1] == 'tu_2026-10-25T21Z.tar.xz'
+
+
+def test_trip_updates_ignores_incoming_and_strays(
+    tmp_path: Path,
+    data_dir: Path,
+):
+    """incoming/ and foreign names never reach the zip."""
+    write_tu(data_dir, '2026-10-17T10')
+    incoming = data_dir / 'tripupdates' / 'incoming'
+    incoming.mkdir()
+    (incoming / 'tu_2026-10-17T11Z.tar.xz').write_bytes(b'x')
+    (data_dir / 'tripupdates' / 'notes.txt').write_text('x')
+
+    packed = _run_feeds(tmp_path, data_dir, FEED_START, FEED_END)
+
+    assert len(packed['tripupdates']['paths']) == 1
+
+
+def test_trip_updates_missing_hours_reported(tmp_path: Path, data_dir: Path):
+    """Hours missing between first and last are listed."""
+    for hour in ('2026-10-17T10', '2026-10-17T13'):
+        write_tu(data_dir, hour)
+
+    packed = _run_default(tmp_path, data_dir)
+
+    assert packed['tripupdates']['missing_hours'] == [
+        '2026-10-17T11Z',
+        '2026-10-17T12Z',
+    ]
+
+
+def test_corrupt_tar_xz_aborts_and_writes_nothing(
+    tmp_path: Path,
+    data_dir: Path,
+):
+    """A truncated tar.xz raises, naming it, and the out dir has no zips."""
+    write_tu(data_dir, '2026-10-17T10')
+    bad = write_tu(data_dir, '2026-10-17T11', members=BIG_TAR_MEMBERS)
+    bad.write_bytes(bad.read_bytes()[:-TRUNCATED_TAIL_BYTES])
+
+    with pytest.raises(ValueError, match='tu_2026-10-17T11Z'):
+        _run_feeds(tmp_path, data_dir, FEED_START, FEED_END)
+
+    assert _out_zips(tmp_path) == []
+
+
+def test_corrupt_pb_gz_aborts_and_writes_nothing(
+    tmp_path: Path,
+    data_dir: Path,
+):
+    """A truncated alerts gzip raises, naming it, and nothing is packed."""
+    write_alert(data_dir, '2026-10-17T100000')
+    bad = write_alert(data_dir, '2026-10-17T110000')
+    bad.write_bytes(bad.read_bytes()[:-5])
+
+    with pytest.raises(ValueError, match='alerts_2026-10-17T110000Z'):
+        _run_default(tmp_path, data_dir)
+
+    assert _out_zips(tmp_path) == []
+
+
+def test_alerts_runs_slice_is_exact(tmp_path: Path, data_dir: Path):
+    """runs.ndjson keeps only in-window lines, byte for byte."""
+    write_alert(data_dir, '2026-10-16T205959')
+    write_alert(data_dir, '2026-10-16T210000')
+    lines = [
+        b'{"ts": %d, "ok": true}\n' % _unix('2026-10-16T20:59:59'),
+        b'{"ts":%d,  "ok": false}\n' % _unix('2026-10-16T21:00:00'),
+        b'{"ts": %d}\n' % _unix('2026-10-31T21:59:59'),
+        b'{"ts": %d}\n' % _unix('2026-10-31T22:00:00'),
+    ]
+    (data_dir / 'alerts' / 'runs.ndjson').write_bytes(b''.join(lines))
+
+    packed = _run_feeds(tmp_path, data_dir, FEED_START, FEED_END)
+
+    with zipfile.ZipFile(packed['alerts_zip_path']) as archive:
+        assert archive.namelist() == [
+            'alerts_2026-10-16T210000Z.pb.gz',
+            'runs.ndjson',
+        ]
+        assert archive.read('runs.ndjson') == b''.join(lines[1:3])
+
+
+def test_alerts_bad_runs_line_aborts(tmp_path: Path, data_dir: Path):
+    """A runs line without an integer ts aborts."""
+    write_alert(data_dir, '2026-10-17T100000')
+    (data_dir / 'alerts' / 'runs.ndjson').write_bytes(b'{"ts": "x"}\n')
+
+    with pytest.raises(ValueError, match=r'runs\.ndjson'):
+        _run_default(tmp_path, data_dir)
+
+
+def test_absent_feed_dirs_keep_artifact_set(tmp_path: Path, data_dir: Path):
+    """No alerts/ or tripupdates/: same artifacts and sums as before."""
+    packed = _run_feeds(tmp_path, data_dir, FIRST_DAY, FIRST_DAY)
+
+    assert 'alerts_zip_path' not in packed
+    assert 'tripupdates_zip_path' not in packed
+    sums = packed['sums_path'].read_text(encoding='utf-8')
+    assert [line.split('  ')[1] for line in sums.splitlines()] == [
+        packed['rt_zip_path'].name,
+        packed['static_zip_path'].name,
+        'METHODOLOGY.md',
+        'README.md',
+    ]
+    assert {path.name for path in _out_zips(tmp_path)} == {
+        packed['rt_zip_path'].name,
+        packed['static_zip_path'].name,
+    }
+
+
+def test_feed_dirs_out_of_range_produce_nothing(
+    tmp_path: Path,
+    data_dir: Path,
+):
+    """Feed dirs holding only out-of-range files add no zip."""
+    write_tu(data_dir, '2026-09-01T10')
+    write_alert(data_dir, '2026-09-01T100000')
+
+    packed = _run_feeds(tmp_path, data_dir, FEED_START, FEED_END)
+
+    assert 'alerts_zip_path' not in packed
+    assert 'tripupdates_zip_path' not in packed
+
+
+def test_sums_order_with_feed_zips(tmp_path: Path, data_dir: Path):
+    """SHA256SUMS lists rt, static, alerts, tripupdates, then the docs."""
+    write_tu(data_dir, '2026-10-17T10')
+    write_alert(data_dir, '2026-10-17T100000')
+
+    packed = _run_default(tmp_path, data_dir)
+
+    names = [
+        line.split('  ')[1]
+        for line in packed['sums_path'].read_text(encoding='utf-8').splitlines()
+    ]
+    assert names == [
+        f'sofia-rt_{FEED_START}_{FEED_END}.zip',
+        f'sofia-gtfs-static_{FEED_START}_{FEED_END}.zip',
+        f'sofia-alerts_{FEED_START}_{FEED_END}.zip',
+        f'sofia-tripupdates_{FEED_START}_{FEED_END}.zip',
+        'METHODOLOGY.md',
+        'README.md',
+    ]
 
 
 # ─── write_sha256sums ────────────────────────────────────────────────────────

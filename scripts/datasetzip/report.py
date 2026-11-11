@@ -3,6 +3,7 @@
 import sys
 
 from datasetzip.artifacts import artifact_lines
+from datasetzip.feedreport import feed_lines
 
 
 def _day_line(day: dict) -> str:
@@ -54,6 +55,7 @@ def print_report(packed: dict, start_date: str, end_date: str) -> None:
     lines = [
         *_day_lines(packed, start_date, end_date),
         *_static_lines(packed),
+        *feed_lines(packed),
         *_skipped_lines(packed),
         *artifact_lines(packed),
     ]

@@ -17,8 +17,27 @@ Produces, in <out-dir>:
     static snapshot (plus its manifest) whose date falls in the range.
     Stored ZIP_STORED, not ZIP_DEFLATED: these are already zip files,
     recompressing compressed bytes wastes CPU for no size gain.
-  - SHA256SUMS.txt — sha256sum-format checksums of the two zips above, so
+  - <prefix>-alerts_<start>_<end>.zip      — every <data-dir>/alerts/
+    alerts_<UTC>.pb.gz whose UTC instant falls in the window, plus
+    runs.ndjson cut to the same window (byte-identical lines). Omitted when
+    the directory is missing or holds nothing in the window.
+  - <prefix>-tripupdates_<start>_<end>.zip — every <data-dir>/tripupdates/
+    tu_<date>T<HH>Z.tar.xz (one closed UTC hour each) in the window;
+    incoming/ is ignored. Omitted like the alerts zip.
+    Both feed zips are ZIP_STORED for the same reason as the static one:
+    .pb.gz and .tar.xz are already compressed, so deflating gains nothing.
+  - SHA256SUMS.txt — sha256sum-format checksums of every zip above, in the
+    order rt, static, alerts, tripupdates, so
     `sha256sum -c SHA256SUMS.txt` verifies the download unmodified.
+
+Window rule for the two feed zips: the archives are named by UTC instant but
+the range is in local days, so the window is [start 00:00 local, end + 1 day
+00:00 local) converted to UTC through the city profile's timezone (config.py,
+looked up from <data-dir>). A trip-update file is in when its hour start is.
+A window boundary that is not a whole UTC hour raises ValueError, because an
+hour file could then belong to two local days. Alerts files are read to EOF
+(gzip CRC) and trip-update archives are read member by member (xz check, tar
+header checksums) before anything is written; a corrupt file aborts the run.
 
 <prefix> is the basename of <data-dir> (e.g. data/sofia -> "sofia"), never a
 literal city name hardcoded here (CLAUDE.md D2).
@@ -74,8 +93,9 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
             'Verify a closed range of the archive against its manifests, '
-            'then package it into two zips plus SHA256SUMS.txt ready for a '
-            'Zenodo dataset record'
+            'then package it into two zips (rt, static), plus an alerts and a '
+            'trip-updates zip when their subdirectories hold files in the '
+            'window, and SHA256SUMS.txt, ready for a Zenodo dataset record'
         ),
     )
     parser.add_argument(

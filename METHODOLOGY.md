@@ -13,7 +13,8 @@ result was produced.
 The data this method runs on is archived as its own record:
 [10.5281/zenodo.22285128](https://doi.org/10.5281/zenodo.22285128). It carries
 the licence each feed arrives under, CC BY 4.0 for the realtime positions and
-CC BY-SA 4.0 for the static snapshots. Cite both when you cite a result.
+CC BY-SA 4.0 for the static snapshots and, from version 3.0.0 on, for the
+trip updates and service notices. Cite both when you cite a result.
 
 ## Scope
 
@@ -47,8 +48,9 @@ second city without a rewrite.
   regenerates on every request. A response with no alerts is kept only when
   two runs in a row see none, and a response without a feed header is
   refused. A run log beside the files records every attempt, so a stretch
-  with no new file can be told from a stretch with no runs. The alerts
-  archive is not part of the published dataset record yet.
+  with no new file can be told from a stretch with no runs. The dataset
+  record carries the alerts archive and its run log from version 3.0.0
+  (October 2026) on.
 - **GTFS-RT trip updates.** Fetched every 45 seconds since 2026-10-17 15:06
   UTC, on a fixed grid of the clock, and kept as served. One test fetch at
   13:54 UTC that day precedes the series. A response is refused, and the
@@ -58,8 +60,8 @@ second city without a rewrite.
   bundled into one `tar.xz`, every member named by its fetch time, so a
   missed poll shows as a missing member; a refused one also leaves a line in
   the `runs.ndjson` beside them. The feed's licence is CC BY-SA 4.0, see the
-  table below. I do not analyse trip updates yet, and they are not part of
-  the published dataset record yet.
+  table below. I do not analyse trip updates yet. The dataset record carries
+  them from version 3.0.0 (October 2026) on.
 - **GTFS Static.** Routes, stops, schedules and shapes, from the same
   portal. It gives me the collection bounding box and everything that works
   without real-time data (route and stop coverage, accessibility). Unlike the

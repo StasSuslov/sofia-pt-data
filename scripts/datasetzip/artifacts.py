@@ -20,6 +20,11 @@ def artifact_lines(packed: dict) -> list[str]:
     artifacts = (
         packed['rt_zip_path'],
         packed['static_zip_path'],
+        *(
+            packed[key]
+            for key in ('alerts_zip_path', 'tripupdates_zip_path')
+            if key in packed
+        ),
         *packed['doc_paths'],
         packed['sums_path'],
     )
