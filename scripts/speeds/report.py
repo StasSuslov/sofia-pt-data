@@ -2,6 +2,7 @@
 
 import json
 import statistics
+from array import array
 
 from speeds.cli import Setup
 from speeds.constants import VALIDATION_DIFF_THRESHOLD_KMH
@@ -20,14 +21,14 @@ from speeds.typical import build_typical_weekday
 PERCENT = 100
 
 
-def _pct_over_threshold(diffs: list) -> float | None:
+def _pct_over_threshold(diffs: array) -> float | None:
     if not diffs:
         return None
     over = sum(diff > VALIDATION_DIFF_THRESHOLD_KMH for diff in diffs)
     return round(PERCENT * over / len(diffs), 3)
 
 
-def _validation_summary(city: dict, diffs: list) -> dict:
+def _validation_summary(city: dict, diffs: array) -> dict:
     return {
         # Named so nobody downstream repeats the m/s-vs-km/h mistake this
         # comparison was originally computed with — see METHODOLOGY.md. Both

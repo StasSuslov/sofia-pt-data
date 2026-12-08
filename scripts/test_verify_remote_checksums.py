@@ -29,6 +29,9 @@ DATA_NAME = f'{FIRST_DAY}.jsonl'
 POLLS_NAME = f'{FIRST_DAY}.polls.jsonl'
 SSH_CONNECT_FAILED = 255
 SSH_TIMEOUT_SEC = 30
+# 24 pending days, data + polls each: about 90 s of hashing on the server.
+BACKLOG_FILES = 48
+BACKLOG_MIN_TIMEOUT_SEC = 300
 
 
 def write_manifest(data_dir: Path, date_str: str, **overrides) -> Path:
@@ -115,11 +118,13 @@ class CapturingRun:
     def __init__(self) -> None:
         """Start with no captured command."""
         self.remote_cmd = ''
+        self.timeout = 0
 
-    def __call__(self, cmd, **_kwargs):
+    def __call__(self, cmd, **kwargs):
         """Keep the last argv element and return an empty success."""
         # last argv element is the remote command string
         self.remote_cmd = cmd[-1]
+        self.timeout = kwargs['timeout']
         return subprocess.CompletedProcess(
             args=cmd,
             returncode=0,
@@ -365,3 +370,16 @@ def test_ssh_sums_raise_unreachable_on_timeout(monkeypatch):
 
     with pytest.raises(RemoteUnreachable):
         _ssh_sums([DATA_NAME])
+
+
+def test_ssh_sums_timeout_grows_with_files(monkeypatch):
+    """A long backlog gets more time than a single file."""
+    run = CapturingRun()
+    monkeypatch.setattr(subprocess, 'run', run)
+
+    _ssh_sums([DATA_NAME])
+    one_file = run.timeout
+    _ssh_sums([DATA_NAME for _ in range(BACKLOG_FILES)])
+
+    assert one_file < BACKLOG_MIN_TIMEOUT_SEC
+    assert run.timeout > BACKLOG_MIN_TIMEOUT_SEC

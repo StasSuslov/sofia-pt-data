@@ -1,6 +1,7 @@
 """Per-day records shared by the sample walker and the day processor."""
 
 import datetime as dt
+from array import array
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import TextIO
@@ -64,7 +65,7 @@ class DayContext:
     tz: ZoneInfo
     out_f: TextIO
     agg: dict | None
-    diff_kmh_all: list
+    diff_kmh_all: array
     stats: DayStats
     date_str: str
     feed_speed_unit: str

@@ -4,7 +4,10 @@ import subprocess  # noqa: S404  fixed-argv ssh call, no shell, no user input
 from pathlib import Path
 
 SSH_CONNECT_TIMEOUT_SEC = 10
-SSH_CALL_TIMEOUT_SEC = 30
+# The one call hashes every pending file, so its budget grows with the count: a
+# weekday takes about 3.6 s to decompress and hash on the 1-vCPU server.
+SSH_CALL_BASE_TIMEOUT_SEC = 30
+SSH_CALL_PER_FILE_TIMEOUT_SEC = 8
 SSH_CONNECTION_FAILED_EXIT = 255
 
 
@@ -95,7 +98,10 @@ def ssh_remote_sha256sums(
             ],
             capture_output=True,
             text=True,
-            timeout=SSH_CALL_TIMEOUT_SEC,
+            timeout=(
+                SSH_CALL_BASE_TIMEOUT_SEC
+                + SSH_CALL_PER_FILE_TIMEOUT_SEC * len(filenames)
+            ),
             check=False,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:

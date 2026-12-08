@@ -1,7 +1,9 @@
 """Accumulators of the day loop and the per-day breakdown entry."""
 
+from array import array
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from functools import partial
 
 from speeds.models import DayStats
 from speeds.periods import COUNTS, DATE, EXCLUDED, PERIOD_KEY
@@ -37,20 +39,22 @@ def _breakdown(entry: dict, stats: DayStats) -> dict:
 
 
 def _new_aggregate() -> defaultdict:
-    return defaultdict(list)
+    # array, not list: a run holds every hop speed of the archive, and 8 bytes
+    # per value instead of a float object each is a quarter of the memory.
+    return defaultdict(partial(array, 'd'))
 
 
 @dataclass
 class RunState:
     """Accumulators the day loop fills and the final report reads."""
 
-    # period_key -> {(shape_key, segment_index, timeslot): [speed, ...]}. One
+    # period_key -> {(shape_key, segment_index, timeslot): array of speeds}. One
     # aggregate per timetable, so days running different schedules never
     # merge into one median (see assign_schedule_periods).
     agg_by_period: defaultdict = field(
         default_factory=lambda: defaultdict(_new_aggregate),
     )
-    diff_kmh_all: list = field(default_factory=list)
+    diff_kmh_all: array = field(default_factory=partial(array, 'd'))
     reject_totals: Counter = field(default_factory=Counter)
     processed_days: list = field(default_factory=list)
     weekday_days: list = field(default_factory=list)
