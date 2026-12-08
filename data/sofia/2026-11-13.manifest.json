@@ -1,0 +1,41 @@
+{
+  "schema_version": 2,
+  "date": "2026-11-13",
+  "data_file": "2026-11-13.jsonl",
+  "data_sha256": "c413f9a5cc741915d1310a63f3b60ddfcd64e9b09824700e24d0d6f3f389b514",
+  "data_size_bytes": 316503751,
+  "compressed": true,
+  "total_vehicle_records": 828780,
+  "data_malformed_lines": 0,
+  "heartbeat_available": true,
+  "day_in_progress": false,
+  "generated_at": "2026-11-26T10:02:04.564729+00:00",
+  "polls_file": "2026-11-13.polls.jsonl",
+  "polls_sha256": "28a722a08fd83b28561ad1d21c3ab7518481c767629b9179d71b24d826cff0e8",
+  "polls_malformed_lines": 0,
+  "polls_logged": 1917,
+  "successful_polls": 1916,
+  "empty_polls": 0,
+  "fetch_error_polls": 1,
+  "entities_total": 828780,
+  "vehicles_with_position": 828780,
+  "dropped_out_of_bbox": 0,
+  "dropped_out_of_bbox_pct": 0.0,
+  "heartbeat_partial": false,
+  "nominal_interval_sec": 45,
+  "observed_interval_sec": 45.0,
+  "gap_count": 1,
+  "gaps": [
+    {
+      "after_ts": 1794561766,
+      "before_ts": 1794561952,
+      "gap_seconds": 186
+    }
+  ],
+  "day_seconds": 86400,
+  "local_lag_sec": null,
+  "expected_polls": 1920.0,
+  "coverage_pct": 99.84,
+  "remote_verified": true,
+  "remote_verified_at": "2026-12-08T19:49:20.977320+00:00"
+}
