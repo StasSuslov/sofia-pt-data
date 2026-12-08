@@ -8,10 +8,20 @@ a claim about how this network runs can be checked against something. The
 repository holds the collector and the pipeline that turns its output into
 speeds a map can draw. The collected data ships as a separate archive, each
 feed under the terms it arrives with: the realtime vehicle positions under
-CC BY 4.0, the static feed snapshots under CC BY-SA 4.0.
+CC BY 4.0, the static feed snapshots, trip updates and service alerts under
+CC BY-SA 4.0.
 
 [METHODOLOGY.md](METHODOLOGY.md) has the data model, the thresholds and the
 limitations I know about.
+
+## Results
+
+The map is at https://stassuslov.github.io/sofia-pt-web/. Each report asks one
+question and names its data and its limits:
+
+- [2026-09-09: the evening peak against midday, in a school-holiday week](https://github.com/StasSuslov/sofia-pt-data/blob/main/reports/2026-09-09-peak-vs-permanent.en.md)
+- [2026-09-21: the same question in the first school week](https://github.com/StasSuslov/sofia-pt-data/blob/main/reports/2026-09-21-school-week-repeat.en.md)
+- [2026-11-07: the same question seven weeks into term](https://github.com/StasSuslov/sofia-pt-data/blob/main/reports/2026-11-07-seven-term-weeks.en.md)
 
 ## What's here
 
@@ -259,5 +269,6 @@ produced it.
 Code: MIT, see [LICENSE](LICENSE). Collected data is released separately,
 under the licence each feed carries, at
 https://doi.org/10.5281/zenodo.22285128: CC BY 4.0 for the realtime vehicle
-positions, CC BY-SA 4.0 for the static feed snapshots. Anything derived from
-the static feed, including the published segment geometry, is share-alike.
+positions, CC BY-SA 4.0 for the static feed snapshots, trip updates and
+service alerts. Anything derived from the static feed, including the
+published segment geometry, is share-alike.

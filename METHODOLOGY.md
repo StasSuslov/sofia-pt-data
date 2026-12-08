@@ -381,7 +381,7 @@ site cannot list a directory.
   own 0.5%, the day rejoins the closest, and that period becomes the one the
   following days are compared with; a tie goes to the period opened later.
   Only a day no earlier timetable accounts for opens a new period. A period
-  can therefore hold days that are not contiguous: 8 and 9 October rejoin
+  can therefore hold days that are not contiguous: 8, 9 and 12 October rejoin
   14 September to 2 October and leave 5 to 7 October to the variant that
   ran in between. Each period lists its days, and its first and last dates
   bound it without filling it. Where the archive puts 0.5% between the
@@ -536,9 +536,9 @@ I would rather name these myself than leave you to find them:
   only with the first day of the period it was in, so the run of 2026-10-08
   gave 8 October a period of its own: one weekday and 12,778 drawn segments,
   against fourteen weekdays and 34,303 segments for the same timetable a
-  period earlier. The rule above now hands 8 and 9 October back to the
-  14 September period, which spans 14 September to 9 October and holds 16
-  weekdays, 35,078 segments on the map. The three variant days inside that
+  period earlier. The rule above now hands 8, 9 and 12 October back to the
+  14 September period, which spans 14 September to 12 October and holds 17
+  weekdays, 35,319 segments on the map. The three variant days inside that
   span belong to their own period. Take a period's days from
   `days_in_median_mon_fri` in `typical_weekday.json`, not from its first and
   last dates; the map's period menu gives the span next to the number of
@@ -607,10 +607,11 @@ I would rather name these myself than leave you to find them:
   which as m/s would put a city bus at a 61 km/h median. The maximum, 211,
   is one report from a bus on route A46 on 28 August, served in two
   consecutive polls under the same vehicle timestamp; 29 records exceed 100.
-  Every value was a whole number through 30 September. From 1 October the
-  feed has sent occasional decimals, 1,520 records over four days. Published
-  figures treat the field as km/h. That reading comes from the data; the
-  feed publisher has stated nothing about it.
+  Every value was a whole number through 30 September. In October the only
+  exceptions are 1,520 records from one vehicle, `A2080`, on 1, 2, 3 and 5
+  October, which carry one decimal place. Published figures treat the
+  field as km/h. That reading comes from the data; the feed publisher has
+  stated nothing about it.
 - Speed derived from consecutive positions and the feed's own speed reading
   disagree by a median of 9.14 km/h over 29.1 million paired readings, with
   14.7% of samples differing by more than 20 km/h, as of the run on
