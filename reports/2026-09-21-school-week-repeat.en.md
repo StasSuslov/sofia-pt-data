@@ -78,10 +78,9 @@ would rather you read them before the finding than after.
 - **The night row is the weakest number here.** It rests on the 1,246
   segments carrying both a night and a day median, out of 20,102 observed
   during the day.
-- **None of this week is in the published dataset yet.** Version 1 covers
-  through 2 September. This week goes out with version 2, planned to
-  cover 3 to 30 September and not yet released. Until then you can
-  reproduce it from the code and the map, not from the archive.
+- **This week was not in the published dataset when the report went out.**
+  [Version 2](https://doi.org/10.5281/zenodo.23266354), which covers 3 to 30
+  September, has carried it since October.
 - **No metro.** Sofia's metro does not appear in the real-time feed at all.
   Everything here is trams, trolleybuses and buses.
 
@@ -249,8 +248,7 @@ snapshots in the dataset.
   [10.5281/zenodo.22256653](https://doi.org/10.5281/zenodo.22256653)
 - **Raw data:** [10.5281/zenodo.22285128](https://doi.org/10.5281/zenodo.22285128),
   CC BY 4.0 for the realtime positions, CC BY-SA 4.0 for the static
-  snapshots. Version 1 stops on 2 September; this week goes out with
-  version 2, not yet released
+  snapshots. Version 2 covers 3 to 30 September, this week included
 - **Map:** https://stassuslov.github.io/sofia-pt-web/, which opens on this
   week
 

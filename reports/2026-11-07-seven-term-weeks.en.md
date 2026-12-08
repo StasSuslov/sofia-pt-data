@@ -84,10 +84,15 @@ would rather you read them before the finding than after.
 - **The night row is the weakest number here.** It rests on 1,911 segments
   in October and 2,165 in September carrying both a night and a day median,
   out of 24,467 and 26,454 observed during the day.
-- **October is not in the published dataset yet.** Version 2 covers 3 to 30
-  September. The five October days of the September period and the whole
-  October period go out with version 3, not yet released. Until then these
-  numbers rest on an archive you cannot download.
+- **The data sits in three versions of the dataset.**
+  [Version 3](https://doi.org/10.5281/zenodo.24986360) covers October: the
+  five October days of the September period and the whole October period. It
+  came out on 2026-12-08, a month after this report, and until then you could
+  not download that part.
+  [Version 2](https://doi.org/10.5281/zenodo.23266354) covers 3 to 30
+  September. The holiday week of 31 August starts in
+  [version 1](https://doi.org/10.5281/zenodo.22285129), which ends on 2
+  September.
 - **No metro.** Sofia's metro does not appear in the real-time feed at all.
   Everything here is trams, trolleybuses and buses.
 
@@ -266,8 +271,7 @@ comparison with the feed's speed field in `validation_vs_feed_speed_ms`.
   [10.5281/zenodo.22256653](https://doi.org/10.5281/zenodo.22256653)
 - **Raw data:** [10.5281/zenodo.22285128](https://doi.org/10.5281/zenodo.22285128),
   CC BY 4.0 for the realtime positions, CC BY-SA 4.0 for the static
-  snapshots. Version 2 stops on 30 September; October goes out with
-  version 3, not yet released
+  snapshots. Version 2 covers 3 to 30 September, version 3 covers October
 - **Map:** https://stassuslov.github.io/sofia-pt-web/
 
 Feed data comes from Sofia's open data portal

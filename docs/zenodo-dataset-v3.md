@@ -14,7 +14,7 @@ Every number in the description was read on 2026-11-07 from the manifests,
 the day files and the feed archives in this range. None was carried over
 from v2.
 
-Not published yet.
+Published on 2026-12-08 as `10.5281/zenodo.24986360`.
 
 ## Form fields
 
@@ -146,7 +146,6 @@ that they survived the copy.
 6. Compare each file's md5 on the record page with `md5 -r` on the local copy.
 7. Check the concept DOI `10.5281/zenodo.22285128` now resolves to v3, then
    record the v3 DOI here and in `CLAUDE.md` section 8.
-8. Deadline: retention on the VPS deletes 2026-10-01 around 17 November,
-   and trip updates hours from 17 October leave the server 30 days after
-   packing. Both have local copies, but only a published version makes them
-   public.
+8. Deadline: publish a month by the 15th of the next one. v3 missed it:
+   retention had deleted 1 to 22 October from the VPS before v3 came out, and
+   the archives were built and checked against the server on 2026-11-07.
