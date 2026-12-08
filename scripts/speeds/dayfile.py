@@ -1,6 +1,7 @@
 """Writing one collected day's speed samples."""
 
 import operator
+from array import array
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -53,7 +54,7 @@ def process_day(  # noqa: WPS211  # signature fixed by tests and main
     shapes_by_key: dict,
     tz: ZoneInfo,
     agg: dict | None,
-    diff_kmh_all: list,
+    diff_kmh_all: array,
     next_trip_map: dict | None = None,
     *,
     feed_speed_unit: str,
