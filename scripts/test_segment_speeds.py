@@ -1518,3 +1518,18 @@ def test_day_breakdown_names_timetable_and_reason():
         {'date': '2026-08-29', 'reason': 'weekend'},
         {'date': '2026-09-07', 'reason': 'reduced_service'},
     ]
+
+
+def test_feed_cache_evicts_but_keeps_infos(tmp_path: Path):
+    """Old feeds are evicted; the report still lists them in load order."""
+    paths = [
+        _write_static_zip(tmp_path, f'{name}.zip', [(0, 0), (0, LAT_STEP_DEG)])
+        for name in ('a', 'b', 'c')
+    ]
+    cache = seg.FeedCache()
+
+    for path in (*paths, paths[0]):
+        cache.load_feed(path)
+
+    assert list(cache.feeds) == [paths[2], paths[0]]
+    assert list(cache.feed_infos) == paths

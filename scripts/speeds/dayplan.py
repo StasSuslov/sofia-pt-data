@@ -95,8 +95,8 @@ def build_day_plan(
     Which timetable each day ran is settled before any day is processed:
     dropping a reduced-service weekday needs the median trip count over
     every weekday in the archive, so no day can be routed to an aggregate
-    until all of them have been read. Cheap — the calendar is cached per
-    snapshot and several days usually share one.
+    until all of them have been read. Only each day's counts are kept, so
+    the calendar tables are not held for the whole archive.
     """
     day_plan = []
     for day_path in files:
