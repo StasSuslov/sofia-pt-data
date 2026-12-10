@@ -148,6 +148,7 @@ from speeds.exports_days import (
     timeslot_for,
 )
 from speeds.exports_feed import (
+    FeedCache,
     build_shape_key,
     count_multi_geometry_shape_ids,
     count_multi_id_geometries,
@@ -176,6 +177,7 @@ __all__ = (  # noqa: WPS410  # re-exports for export_web.py and the tests
     'SEARCH_MARGIN_M',
     'SEGMENT_LENGTH_M',
     'TIMESLOT_MINUTES',
+    'FeedCache',
     'Shape',
     'assign_schedule_periods',
     'build_schedule_periods',

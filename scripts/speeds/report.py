@@ -55,7 +55,7 @@ def _static_feeds_meta(cache: FeedCache, state: RunState) -> list:
             'feed_end_date': feed_info.get('feed_end_date'),
             'days_processed': state.feed_days_used[path],
         }
-        for path, (_, _, feed_info) in cache.feeds.items()
+        for path, feed_info in cache.feed_infos.items()
     ]
 
 
