@@ -104,6 +104,8 @@ def build_day_plan(
             day_plan.append(_plan_day(setup, cache, day_path, requested))
         else:
             sys.stderr.write(f'{day_path.name}: not found, skipping\n')
+    # The day loop never reads a calendar.
+    cache.calendars.clear()
     assign_schedule_periods(day_plan)
     _report_excluded(day_plan)
     return day_plan
