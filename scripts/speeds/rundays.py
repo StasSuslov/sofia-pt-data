@@ -80,3 +80,5 @@ def run_days(
         elapsed = time.time() - started
         state.record(entry, stats)
         _report(entry, stats, elapsed)
+        # Or the feed the next day evicts stays alive while its successor loads.
+        del feeds  # noqa: WPS420
