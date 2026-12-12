@@ -1,5 +1,6 @@
 """Types shared by the accessmetrics modules."""
 
+import datetime as dt
 from pathlib import Path
 from typing import NamedTuple
 
@@ -42,3 +43,10 @@ class Cell(NamedTuple):
     lat: float
     pop: int
     in_urban_centre: bool
+
+
+class ServiceDay(NamedTuple):
+    """The weekday the routing runs on and its count of scheduled departures."""
+
+    day: dt.date
+    departures: int
