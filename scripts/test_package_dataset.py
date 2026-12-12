@@ -664,6 +664,26 @@ def test_alerts_runs_slice_is_exact(tmp_path: Path, data_dir: Path):
         assert archive.read('runs.ndjson') == b''.join(lines[1:3])
 
 
+def test_trip_updates_runs_slice_is_exact(tmp_path: Path, data_dir: Path):
+    """The trip-updates failure log ships cut to the window, byte for byte."""
+    write_tu(data_dir, '2026-10-17T10')
+    lines = [
+        b'{"ts": %d, "stage": "poll"}\n' % _unix('2026-10-16T20:59:15'),
+        b'{"ts": %d, "stage": "poll"}\n' % _unix('2026-10-18T05:27:00'),
+        b'{"ts": %d, "stage": "poll"}\n' % _unix('2026-10-31T22:00:00'),
+    ]
+    (data_dir / 'tripupdates' / 'runs.ndjson').write_bytes(b''.join(lines))
+
+    packed = _run_default(tmp_path, data_dir)
+
+    with zipfile.ZipFile(packed['tripupdates_zip_path']) as archive:
+        assert archive.namelist() == [
+            'tu_2026-10-17T10Z.tar.xz',
+            'runs.ndjson',
+        ]
+        assert archive.read('runs.ndjson') == lines[1]
+
+
 def test_alerts_bad_runs_line_aborts(tmp_path: Path, data_dir: Path):
     """A runs line without an integer ts aborts."""
     write_alert(data_dir, '2026-10-17T100000')

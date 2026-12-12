@@ -51,6 +51,11 @@ def _verified(reader, path: Path, kind: str):
         raise ValueError(f'{path}: corrupt {kind}: {exc}') from exc
 
 
+def _runs(directory: Path, window: tuple[dt.datetime, dt.datetime]):
+    runs_path = directory / RUNS_NAME
+    return runs_in_window(runs_path, window) if runs_path.is_file() else None
+
+
 def find_alerts(
     data_dir: Path,
     window: tuple[dt.datetime, dt.datetime],
@@ -63,13 +68,7 @@ def find_alerts(
     paths = [hit.path for hit in hits]
     for path in paths:
         _verified(partial(_drain, gzip.open), path, 'gzip')
-    runs_path = directory / RUNS_NAME
-    return {
-        'paths': paths,
-        'runs': runs_in_window(runs_path, window)
-        if runs_path.is_file()
-        else None,
-    }
+    return {'paths': paths, 'runs': _runs(directory, window)}
 
 
 def _hour_gaps(hours: list[dt.datetime]) -> list[str]:
@@ -88,8 +87,9 @@ def find_trip_updates(
     window: tuple[dt.datetime, dt.datetime],
 ) -> dict | None:
     """Verify in-window hourly archives, count members; None if no file."""
+    directory = Path(data_dir) / TRIP_UPDATES_DIR
     hits = files_in_window(
-        Path(data_dir) / TRIP_UPDATES_DIR,
+        directory,
         TRIP_UPDATES_RE,
         '%Y-%m-%dT%H',
         window,
@@ -103,4 +103,6 @@ def find_trip_updates(
             _verified(_read_tar, path, 'tar.xz') for path in paths
         ),
         'missing_hours': _hour_gaps([hit.instant for hit in hits]),
+        # Failures only, so it can be absent or have no line in the window.
+        'runs': _runs(directory, window),
     }

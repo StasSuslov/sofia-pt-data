@@ -4,11 +4,14 @@
 def _feed_lines(title: str, feed: dict) -> list[str]:
     paths = feed['paths']
     first, last = paths[0].name, paths[-1].name
+    runs = feed['runs']
+    runs_count = 'absent' if runs is None else runs.count(b'\n')
     return [
         f'\n{title}:',
         f'  files packed: {len(paths)}',
         f'  first: {first}',
         f'  last: {last}',
+        f'  runs.ndjson lines: {runs_count}',
     ]
 
 

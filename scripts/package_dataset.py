@@ -22,7 +22,9 @@ Produces, in <out-dir>:
     runs.ndjson cut to the same window (byte-identical lines). Omitted when
     the directory is missing or holds nothing in the window.
   - <prefix>-tripupdates_<start>_<end>.zip — every <data-dir>/tripupdates/
-    tu_<date>T<HH>Z.tar.xz (one closed UTC hour each) in the window;
+    tu_<date>T<HH>Z.tar.xz (one closed UTC hour each) in the window, plus
+    the failure log runs.ndjson cut to the window when the log exists (it
+    gets a line only when a fetch is refused, so the slice may be empty);
     incoming/ is ignored. Omitted like the alerts zip.
     Both feed zips are ZIP_STORED for the same reason as the static one:
     .pb.gz and .tar.xz are already compressed, so deflating gains nothing.

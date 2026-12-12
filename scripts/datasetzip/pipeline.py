@@ -62,19 +62,16 @@ def _write_feed_zips(
     verified: dict,
 ) -> dict:
     written = {}
-    alerts = verified[ALERTS_DIR]
-    if alerts:
-        runs = alerts['runs']
-        written['alerts_zip_path'] = out_dir / zip_names[ALERTS_DIR]
-        pack_stored_zip(
-            alerts['paths'],
-            written['alerts_zip_path'],
-            None if runs is None else {RUNS_NAME: runs},
-        )
-    trip_updates = verified[TRIP_UPDATES_DIR]
-    if trip_updates:
-        written['tripupdates_zip_path'] = out_dir / zip_names[TRIP_UPDATES_DIR]
-        pack_stored_zip(trip_updates['paths'], written['tripupdates_zip_path'])
+    for name in FEED_DIRS:
+        feed = verified[name]
+        if feed:
+            runs = feed['runs']
+            written[f'{name}_zip_path'] = out_dir / zip_names[name]
+            pack_stored_zip(
+                feed['paths'],
+                written[f'{name}_zip_path'],
+                None if runs is None else {RUNS_NAME: runs},
+            )
     return written
 
 
