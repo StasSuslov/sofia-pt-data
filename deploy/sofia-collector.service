@@ -17,6 +17,10 @@ Environment=PYTHONUNBUFFERED=1
 ExecStart=/opt/sofia-pt/venv/bin/python3 /opt/sofia-pt/collect.py --output-dir /opt/sofia-pt/data/sofia --interval 45 --hours 0
 Restart=on-failure
 RestartSec=10
+# A missed poll is lost for good, so when the 458 MB droplet runs out of
+# memory the kernel kills anything else first (fwupd, unattended-upgrades
+# and the trip updates packer were the OOM victims in November 2026).
+OOMScoreAdjust=-500
 User=root
 
 [Install]
