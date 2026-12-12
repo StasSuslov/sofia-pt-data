@@ -6,7 +6,7 @@ from pathlib import Path
 from speeds.snapshots import SNAPSHOT_NAME_RE, find_static_snapshots
 
 from accessmetrics import constants
-from accessmetrics.runner import AccessibilityStop
+from accessmetrics.stop import AccessibilityStop
 
 
 def resolve_gtfs(data_dir: Path, explicit: Path | None) -> Path:

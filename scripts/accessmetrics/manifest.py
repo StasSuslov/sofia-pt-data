@@ -101,6 +101,7 @@ def build_fingerprint(run: Run, batch_size: int) -> dict:
         'n_cells': len(run.city.cells),
         'cells_sha256': hashlib.sha256(keys.encode()).hexdigest(),
         'batch_size': batch_size,
+        'versions': versions(),
     }
 
 

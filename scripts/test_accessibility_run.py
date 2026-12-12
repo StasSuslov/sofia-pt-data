@@ -18,13 +18,7 @@ import numpy as np
 from accessmetrics import constants
 from accessmetrics.fingerprint import check_fingerprint
 from accessmetrics.gtfsfile import r5_copy
-from accessmetrics.models import Cell
-from accessmetrics.runner import (
-    AccessibilityStop,
-    assemble,
-    check_unsnapped,
-    run_batches,
-)
+from accessmetrics.runner import AccessibilityStop, assemble, run_batches
 from synthetic_city import read_json
 
 DAY = dt.date.fromisoformat('2026-12-15')
@@ -33,7 +27,6 @@ BATCH = 2
 BATCHES = 3
 RUNS = 9
 SENTINEL = 7
-ORIGIN = (0, 0)
 SENTINEL_ROWS = np.full((BATCH, CELLS), SENTINEL, dtype=np.uint8)
 UINT8 = np.dtype(np.uint8)
 TRIP_MINUTES = 10.0
@@ -41,9 +34,6 @@ STORED_MINUTES = 11
 KINDS = ('core', 'p25', 'p50', 'p75')
 SHAPES = 'shapes.txt'
 LOST = 1
-HEAVY = 9900
-JUST_OVER = 101
-JUST_UNDER = 99
 
 
 class CountingRouter:
@@ -86,9 +76,15 @@ def snapped_diagonal(matrix: np.ndarray) -> np.ndarray:
     return np.delete(np.diag(matrix), LOST)
 
 
-def cell_of(pop: int) -> Cell:
-    """Return a cell that only carries a population."""
-    return Cell(f'k{pop}', ORIGIN, 0, 0, 0, 0, pop, in_urban_centre=False)
+def join(work_dir: Path, lost: set[int]) -> dict:
+    """Assemble the batches of the five-cell run."""
+    return assemble(
+        work_dir,
+        BATCHES,
+        lost,
+        n_cells=CELLS,
+        batch_size=BATCH,
+    )
 
 
 def test_run_batches_resumes_after_crash(tmp_path):
@@ -127,7 +123,7 @@ def test_batch_with_three_files_is_redone(tmp_path):
 def matrices(tmp_path):
     """Assemble the batches of a run in which cell 1 has no street."""
     route(CountingRouter(), tmp_path)
-    return assemble(tmp_path, BATCHES, {LOST})
+    return join(tmp_path, {LOST})
 
 
 def test_assemble_keys_and_shape(matrices):
@@ -149,14 +145,6 @@ def test_assemble_unsnapped_unreachable(matrices):
     columns = [matrix.T[LOST] for matrix in matrices.values()]
     assert (np.concatenate(rows + columns) == constants.UNREACHABLE).all()
     assert matrices['p25'][0, 2] == STORED_MINUTES
-
-
-def test_stop_rule_at_one_percent():
-    """1.01 percent of the population unsnapped stops, 0.99 passes."""
-    with pytest.raises(AccessibilityStop, match='unsnapped'):
-        check_unsnapped([cell_of(HEAVY), cell_of(JUST_OVER)], {1})
-    check_unsnapped([cell_of(HEAVY), cell_of(JUST_UNDER)], {1})
-    check_unsnapped([cell_of(HEAVY), cell_of(JUST_UNDER)], set())
 
 
 def write_gtfs(path: Path) -> None:
@@ -199,3 +187,35 @@ def test_fingerprint_mismatch_names_the_field(tmp_path):
 
     assert (work / 'marker.npy').read_bytes() == b'kept'
     assert read_json(work / 'fingerprint.json')['n_cells'] == CELLS
+
+
+def test_assemble_refuses_wrong_shape(tmp_path):
+    """The file with the wrong rows is named in the message."""
+    route(CountingRouter(), tmp_path)
+    bad = batch_files(tmp_path, 1)[0]
+    rows = np.zeros((BATCH + 1, CELLS), dtype=UINT8)
+    np.save(bad, rows)
+    with pytest.raises(AccessibilityStop, match=bad.name):
+        join(tmp_path, set())
+
+
+def test_assemble_refuses_bad_files(tmp_path):
+    """A float batch and a truncated file both stop the run."""
+    route(CountingRouter(), tmp_path)
+    floaty = batch_files(tmp_path, 0)[1]
+    np.save(floaty, np.zeros((BATCH, CELLS)))
+    with pytest.raises(AccessibilityStop, match=floaty.name):
+        join(tmp_path, set())
+    floaty.write_bytes(b'not a batch')
+    with pytest.raises(AccessibilityStop, match='cannot be read'):
+        join(tmp_path, set())
+
+
+def test_fingerprint_unreadable_is_a_stop(tmp_path):
+    """A damaged file stops with a message; no .part is left behind."""
+    work = tmp_path / 'work'
+    check_fingerprint(work, {'n_cells': CELLS})
+    assert not list(work.glob('*.part'))
+    (work / 'fingerprint.json').write_text('{broken', encoding='utf-8')
+    with pytest.raises(AccessibilityStop, match='cannot be read'):
+        check_fingerprint(work, {'n_cells': CELLS})

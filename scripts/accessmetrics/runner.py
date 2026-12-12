@@ -11,28 +11,11 @@ from accessmetrics.batchfiles import batch_paths, pending_batches, write_batch
 from accessmetrics.constants import (
     MATRIX_KINDS,
     UNREACHABLE,
-    UNSNAPPED_POPULATION_LIMIT,
 )
-from accessmetrics.models import Cell
+from accessmetrics.stop import AccessibilityStop
 
 if TYPE_CHECKING:  # routing pulls in geopandas, which a plain import must not
     from accessmetrics.routing import Router
-
-
-class AccessibilityStop(Exception):  # noqa: N818  # a stop is a decision
-    """The run must not go on; the message says why."""
-
-
-def check_unsnapped(cells: list[Cell], unsnapped: set[int]) -> None:
-    """Stop when too large a share of the population has no street nearby."""
-    lost = sum(cells[index].pop for index in unsnapped)
-    share = lost / sum(cell.pop for cell in cells)
-    if share > UNSNAPPED_POPULATION_LIMIT:
-        shown = format(share, '.2%')
-        limit = format(UNSNAPPED_POPULATION_LIMIT, '.0%')
-        raise AccessibilityStop(
-            f'{shown} of the population is on unsnapped cells, above {limit}',
-        )
 
 
 def _origins(index: int, batch_size: int, n_cells: int) -> list[int]:
@@ -61,17 +44,38 @@ def run_batches(  # noqa: WPS211  # keyword-only call, one value each
     return count
 
 
+def _load_batch(path: Path, rows: int, n_cells: int) -> np.ndarray:
+    try:
+        loaded = np.load(path)
+    except (OSError, ValueError, EOFError) as unreadable:
+        raise AccessibilityStop(f'{path} cannot be read') from unreadable
+    if loaded.dtype != np.uint8 or loaded.shape != (rows, n_cells):
+        expected = (rows, n_cells)
+        raise AccessibilityStop(
+            f'{path} holds {loaded.dtype} {loaded.shape}, '
+            f'expected uint8 {expected}',
+        )
+    return loaded
+
+
 def assemble(
     work_dir: Path,
     n_batches: int,
     unsnapped: set[int],
+    *,
+    n_cells: int,
+    batch_size: int,
 ) -> dict[str, np.ndarray]:
     """Join the batches into four (n, n) matrices of stored minutes."""
     lost = sorted(unsnapped)
     matrices = {}
     for kind in MATRIX_KINDS:
         matrix = np.concatenate([
-            np.load(batch_paths(work_dir, index)[kind])
+            _load_batch(
+                batch_paths(work_dir, index)[kind],
+                len(_origins(index, batch_size, n_cells)),
+                n_cells,
+            )
             for index in range(n_batches)
         ])
         np.fill_diagonal(matrix, 0)

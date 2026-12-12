@@ -69,7 +69,14 @@ def make_data_dir(tmp_path: Path) -> Path:
 class TableRouter:
     """Answers from the TRAVEL table by population, the same for every run."""
 
-    def __init__(self, cells: list, *, unsnapped: set | None = None) -> None:
+    def __init__(
+        self,
+        cells: list,
+        *,
+        unsnapped: set | None = None,
+        calls: list | None = None,
+        crash_at: int | None = None,
+    ) -> None:
         """Build the true minutes matrix over the cells."""
         known = {(src, dst): minutes for src, dst, minutes in TRAVEL}
         pops = [cell.pop for cell in cells]
@@ -78,6 +85,8 @@ class TableRouter:
             dtype=float,
         )
         self.lost = set(unsnapped or ())
+        self.calls = [] if calls is None else calls
+        self.crash_at = crash_at
 
     def unsnapped(self) -> set[int]:
         """Return the cells without a street."""
@@ -89,6 +98,9 @@ class TableRouter:
 
     def core_rows(self, origins: list[int], day: dt.date) -> np.ndarray:
         """Return the true minutes once per core departure."""
+        if self.crash_at == len(self.calls):
+            raise RuntimeError('simulated crash')
+        self.calls.append(list(origins))
         rows = self.true_minutes[origins]
         return np.stack(list(itertools.repeat(rows, RUNS)))
 

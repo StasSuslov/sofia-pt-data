@@ -1,22 +1,18 @@
 """The run: inputs, cells, routing in batches, metrics, outputs."""
 
-import shutil
 from pathlib import Path
 
 from accessmetrics.domainrun import city_tables
 from accessmetrics.fingerprint import check_fingerprint
 from accessmetrics.manifest import build_fingerprint, build_manifest
-from accessmetrics.output import write_outputs
+from accessmetrics.output import publish
 from accessmetrics.prepare import load_run, locate
 from accessmetrics.probe import build_router
 from accessmetrics.progress import Progress
 from accessmetrics.runmodels import RouterFactory, Run
-from accessmetrics.runner import (
-    AccessibilityStop,
-    assemble,
-    check_unsnapped,
-    run_batches,
-)
+from accessmetrics.runner import assemble, run_batches
+from accessmetrics.stop import AccessibilityStop
+from accessmetrics.unsnapped import check_unsnapped
 
 
 def _timing(network: float, progress: Progress) -> dict:
@@ -33,6 +29,10 @@ def _route(
     router, network = build_router(run, router_factory)
     unsnapped = router.unsnapped()
     check_unsnapped(run.city.cells, unsnapped)
+    check_fingerprint(
+        run.found.work_dir,
+        build_fingerprint(run, batch_size),
+    )
     progress = Progress()
     matrices = assemble(
         run.found.work_dir,
@@ -45,6 +45,8 @@ def _route(
             on_batch=progress,
         ),
         unsnapped,
+        n_cells=len(run.city.cells),
+        batch_size=batch_size,
     )
     return matrices, unsnapped, _timing(network, progress)
 
@@ -70,14 +72,6 @@ def _outputs(
     }
 
 
-def _publish(out_dir: Path, **outputs) -> None:
-    """Write beside the final name and rename, so it appears complete."""
-    staging = out_dir.with_name(f'{out_dir.name}.tmp')
-    shutil.rmtree(staging, ignore_errors=True)
-    write_outputs(staging, **outputs)
-    staging.rename(out_dir)
-
-
 def run_city(
     data_dir: Path,
     *,
@@ -92,8 +86,7 @@ def run_city(
             f'{found.out_dir} already exists, not overwritten',
         )
     run = load_run(data_dir, found)
-    check_fingerprint(found.work_dir, build_fingerprint(run, batch_size))
-    _publish(
+    publish(
         found.out_dir,
         **_outputs(
             run,

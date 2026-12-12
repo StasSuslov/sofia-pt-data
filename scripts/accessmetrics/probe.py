@@ -7,6 +7,7 @@ from collections.abc import Callable
 from accessmetrics.constants import MAX_TIME_MIN
 from accessmetrics.runmodels import RouterFactory, Run
 from accessmetrics.service_day import core_departures
+from accessmetrics.stop import AccessibilityStop
 
 MEDIAN = 50
 CORE_WINDOW = dt.timedelta(minutes=1)
@@ -29,6 +30,8 @@ class Probe:
         lost = router.unsnapped()
         self._router = router
         self._day = run.found.day.day
+        if len(lost) >= len(cells):
+            raise AccessibilityStop('every cell is unsnapped')
         self._origin = max(
             (index for index in range(len(cells)) if index not in lost),
             key=lambda index: cells[index].pop,

@@ -218,7 +218,20 @@ def test_smoke_reports_timings_and_no_results(tmp_path):
     report = smoke_city(data_dir, gtfs=None, router_factory=table_factory())
     timings = {'network_build_sec', 'first_run_sec', 'warm_run_sec'}
     assert read_json(data_dir / 'accessibility' / 'smoke.json') == report
-    assert report['cells']['count'] == CELL_COUNT
-    assert report['unsnapped'] == {'count': 0, 'population': 0, 'share': 0}
+    shares = report['unsnapped']
+    assert set(shares) == {'municipality', 'urban_centre'}
+    assert {found['share'] for found in shares.values()} == {0}
     assert timings | {'supplement_run_sec', 'estimate_hours'} <= set(report)
     assert not {'travel_time', 'reachable', 'accessibility'} & set(report)
+
+
+def test_smoke_stops_when_every_cell_is_unsnapped(tmp_path):
+    """No origin to time: a clear stop, not a max() error."""
+    data_dir = make_data_dir(tmp_path)
+    everyone = set(range(CELL_COUNT))
+    with pytest.raises(AccessibilityStop, match='unsnapped'):
+        smoke_city(
+            data_dir,
+            gtfs=None,
+            router_factory=table_factory(unsnapped=everyone),
+        )

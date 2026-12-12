@@ -4,6 +4,7 @@ import csv
 import gzip
 import io
 import json
+import shutil
 from collections.abc import Iterator
 from pathlib import Path
 from types import MappingProxyType
@@ -90,3 +91,11 @@ def write_outputs(  # noqa: WPS211  # keyword-only call, one value each
         np.save(out_dir / f'{kind}_minutes.npy', matrix)
     _write_json(out_dir / 'summary.json', summary)
     _write_json(out_dir / 'manifest.json', manifest)
+
+
+def publish(out_dir: Path, **outputs) -> None:
+    """Write beside the final name and rename, so it appears complete."""
+    staging = out_dir.with_name(f'{out_dir.name}.tmp')
+    shutil.rmtree(staging, ignore_errors=True)
+    write_outputs(staging, **outputs)
+    staging.rename(out_dir)

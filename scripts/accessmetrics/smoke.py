@@ -10,6 +10,7 @@ from accessmetrics.constants import CORE_COUNT
 from accessmetrics.prepare import load_run, locate
 from accessmetrics.probe import Probe, build_router, seconds
 from accessmetrics.runmodels import RouterFactory, Run
+from accessmetrics.unsnapped import domain_shares
 
 SECONDS_PER_HOUR = 3600
 BYTES_PER_MB = 1024 * 1024
@@ -21,16 +22,6 @@ def _peak_memory_mb() -> float:
     # macOS reports bytes, Linux kilobytes
     unit = BYTES_PER_MB if sys.platform == 'darwin' else KB_PER_MB
     return peak / unit
-
-
-def _share(run: Run, unsnapped: set[int]) -> dict:
-    cells = run.city.cells
-    lost = sum(cells[index].pop for index in unsnapped)
-    return {
-        'count': len(unsnapped),
-        'population': lost,
-        'share': lost / sum(cell.pop for cell in cells),
-    }
 
 
 def _timings(probe: Probe) -> dict[str, float]:
@@ -51,13 +42,14 @@ def _estimate_hours(timings: dict[str, float], n_cells: int) -> float:
 
 
 def _report(run: Run, router, network: float) -> dict:
+    shares = domain_shares(run.city.cells, router.unsnapped())
     timings = _timings(Probe(router, run))
     return {
         'cells': {
             'count': len(run.city.cells),
             'population': sum(cell.pop for cell in run.city.cells),
         },
-        'unsnapped': _share(run, router.unsnapped()),
+        'unsnapped': shares,
         'dropped_files': run.dropped,
         'cpu_count': os.cpu_count() or 1,
         'network_build_sec': network,
