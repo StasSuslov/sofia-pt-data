@@ -1,0 +1,44 @@
+"""What a run reads before routing: inputs, feed, service day, directories."""
+
+from pathlib import Path
+
+from accessmetrics.cityread import read_city
+from accessmetrics.constants import SOURCE_KINDS
+from accessmetrics.gtfsfile import r5_copy, resolve_gtfs, snapshot_date
+from accessmetrics.inputs import latest_input
+from accessmetrics.models import InputRecord, ServiceDay
+from accessmetrics.profile import require_accessibility
+from accessmetrics.runmodels import Located, Run
+from accessmetrics.service_day import pick_service_day
+from config import load_city_for_path
+
+REQUIRED_KINDS = ('population', 'municipality', 'street_network')
+
+
+def _records(data_dir: Path) -> dict[str, InputRecord]:
+    sources = require_accessibility(load_city_for_path(data_dir))
+    inputs = data_dir / 'accessibility' / 'inputs'
+    return {
+        kind: latest_input(inputs / kind)
+        for kind in SOURCE_KINDS
+        if kind in REQUIRED_KINDS or kind in sources
+    }
+
+
+def _run_name(gtfs: Path, day: ServiceDay) -> str:
+    return '_'.join((snapshot_date(gtfs), day.day.isoformat()))
+
+
+def locate(data_dir: Path, explicit_gtfs: Path | None) -> Located:
+    """Find the archived inputs, the feed, its service day and the paths."""
+    gtfs = resolve_gtfs(data_dir, explicit_gtfs)
+    day = pick_service_day(gtfs)
+    out_dir = data_dir / 'accessibility' / _run_name(gtfs, day)
+    work_dir = out_dir.with_name(f'{out_dir.name}.work')
+    return Located(_records(data_dir), gtfs, day, out_dir, work_dir)
+
+
+def load_run(data_dir: Path, found: Located) -> Run:
+    """Read the cells and prepare the feed R5 reads."""
+    feed, dropped = r5_copy(found.gtfs, found.work_dir)
+    return Run(found, read_city(data_dir, found.records), feed, dropped)

@@ -1,0 +1,49 @@
+"""Types that carry a run from reading the inputs to routing."""
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import NamedTuple
+
+import numpy as np
+from shapely.geometry.base import BaseGeometry
+
+from accessmetrics.models import Building, Cell, InputRecord, ServiceDay
+
+
+class Located(NamedTuple):
+    """The inputs, the feed and the directories of one run."""
+
+    records: dict[str, InputRecord]
+    gtfs: Path
+    day: ServiceDay
+    out_dir: Path
+    work_dir: Path
+
+
+class City(NamedTuple):
+    """Cells with the geometry and buildings the metrics are read over."""
+
+    cells: list[Cell]
+    buildings: list[Building]
+    municipality: BaseGeometry
+    urban_centre: BaseGeometry | None
+    skipped_empty: int
+
+
+class Run(NamedTuple):
+    """Everything a run or a smoke test starts from."""
+
+    found: Located
+    city: City
+    feed: Path
+    dropped: list[str]
+
+
+class DomainTable(NamedTuple):
+    """Cells of a domain and their metric columns, None where empty."""
+
+    index: np.ndarray
+    columns: dict[str, list]
+
+
+RouterFactory = Callable[[Path, Path, list[Cell]], object]

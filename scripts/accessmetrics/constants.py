@@ -9,6 +9,7 @@ CORE_STEP_MIN = 15
 CORE_COUNT = 9
 SUPPLEMENT_WINDOW_MIN = 120
 SUPPLEMENT_PERCENTILES = (25, 50, 75)
+MATRIX_KINDS = ('core', *(f'p{percent}' for percent in SUPPLEMENT_PERCENTILES))
 WALK_SPEED_KMH = 4.788
 MAX_TIME_MIN = 60
 MAX_RIDES = 8
@@ -26,3 +27,9 @@ PERCENTILE_OFFSET_MIN = 1
 SOURCE_KINDS = ('population', 'municipality', 'street_network', 'urban_centre')
 DOWNLOAD_TIMEOUT_SEC = 60
 DOWNLOAD_CHUNK_BYTES = 1048576
+
+# Run
+DEFAULT_BATCH_SIZE = 100
+# members of the GTFS zip that R5 cannot read; left out of a copy only
+GTFS_DROP_FILES: tuple[str, ...] = ()
+STOP_EXIT_CODE = 3

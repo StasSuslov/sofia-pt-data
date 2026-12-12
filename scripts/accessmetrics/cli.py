@@ -5,9 +5,16 @@ import datetime as dt
 import sys
 from pathlib import Path
 
-from accessmetrics.constants import SOURCE_KINDS
+from accessmetrics import handlers
+from accessmetrics.constants import (
+    DEFAULT_BATCH_SIZE,
+    SOURCE_KINDS,
+    STOP_EXIT_CODE,
+)
 from accessmetrics.inputs import archive_input, download
 from accessmetrics.profile import require_accessibility
+from accessmetrics.runner import AccessibilityStop
+from accessmetrics.sidecar import InputArchiveError
 from config import load_city_for_path
 
 
@@ -28,14 +35,43 @@ def _fetch_inputs(data_dir: Path) -> None:
         sys.stdout.write(f'{kind}: {record.path} sha256={record.sha256}\n')
 
 
-def main(argv: list[str] | None = None) -> None:
-    """Run the subcommand named in `argv` (default: sys.argv)."""
+def _command(commands, name: str, callback, *, with_feed: bool = False):
+    command = commands.add_parser(name)
+    command.set_defaults(handler=callback)
+    command.add_argument('data_dir', type=Path, help='e.g. data/sofia')
+    if with_feed:
+        command.add_argument(
+            '--gtfs',
+            type=Path,
+            help='feed to use (default: newest under <data_dir>/static)',
+        )
+    return command
+
+
+def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    fetch = commands.add_parser(
+    _command(
+        commands,
         'fetch-inputs',
-        help='archive the city inputs under <data_dir>/accessibility/inputs',
+        lambda args: _fetch_inputs(args.data_dir),
     )
-    fetch.add_argument('data_dir', type=Path, help='e.g. data/sofia')
-    args = parser.parse_args(argv)
-    _fetch_inputs(args.data_dir)
+    run = _command(commands, 'run', handlers.run_command, with_feed=True)
+    run.add_argument(
+        '--batch-size',
+        type=int,
+        default=DEFAULT_BATCH_SIZE,
+        help='origins per batch (default: %(default)s)',
+    )
+    _command(commands, 'smoke', handlers.smoke_command, with_feed=True)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    """Run the subcommand named in `argv` (default: sys.argv)."""
+    args = _parser().parse_args(argv)
+    try:
+        args.handler(args)
+    except (AccessibilityStop, InputArchiveError) as stop:
+        sys.stderr.write(f'{stop}\n')
+        sys.exit(STOP_EXIT_CODE)

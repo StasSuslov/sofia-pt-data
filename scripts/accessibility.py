@@ -3,6 +3,8 @@
 
 Usage:
     python3 scripts/accessibility.py fetch-inputs data/sofia
+    python3 scripts/accessibility.py smoke data/sofia [--gtfs PATH]
+    python3 scripts/accessibility.py run data/sofia [--batch-size N]
 """
 
 import sys
