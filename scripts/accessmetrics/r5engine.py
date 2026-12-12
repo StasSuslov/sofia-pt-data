@@ -30,8 +30,18 @@ def r5py() -> ModuleType:
         return importlib.import_module('r5py')
 
 
+def _forget_links(*inputs: Path) -> None:
+    """Remove r5py's cached link to each input, found by its bare name."""
+    with _own_argv():
+        cache = importlib.import_module('r5py.util').Config().CACHE_DIR
+    for path in inputs:
+        # r5py never refreshes the link, so a same-named file would be ignored
+        (cache / path.name).unlink(missing_ok=True)
+
+
 def load_network(osm_pbf: Path, gtfs_zip: Path):
     """Build the transport network; r5py caches it by the files' content."""
+    _forget_links(osm_pbf, gtfs_zip)
     with _own_argv():
         return r5py().TransportNetwork(osm_pbf, [gtfs_zip])
 
@@ -87,13 +97,6 @@ def matrix_frame(
     return pd.DataFrame(matrix)
 
 
-def column_name(percentile: int, percentiles: list[int]) -> str:
-    """Name r5py gives the column: plain for the default single median."""
-    if percentiles == [MEDIAN]:
-        return 'travel_time'
-    return f'travel_time_p{percentile}'
-
-
 def densify(
     frame: pd.DataFrame | None,
     row_of: dict[int, int],
@@ -107,6 +110,11 @@ def densify(
     rows = frame.from_id.map(row_of).to_numpy(dtype=int)
     columns = frame.to_id.to_numpy(dtype=int)
     for percentile in percentiles:
-        name = column_name(percentile, percentiles)
+        # r5py names the column plainly only for the default single median
+        name = (
+            'travel_time'
+            if percentiles == [MEDIAN]
+            else f'travel_time_p{percentile}'
+        )
         dense[percentile][rows, columns] = frame[name].to_numpy(float)
     return dense

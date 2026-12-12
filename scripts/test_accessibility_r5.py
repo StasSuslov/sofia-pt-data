@@ -43,6 +43,7 @@ MEDIAN = 50
 P25, P75 = 25, 75
 CORE_COUNT = 9
 TIGHT_MAX_MIN = 30
+EXPECTED_LATER = 27.5  # 2.5 walk, 17.5 wait for 07:20, 5 ride, 2.5 walk
 EXPECTED_EARLY = 17.5  # 2.5 walk, 7.5 wait for 07:10, 5 ride, 2.5 walk
 STOPS_HEADER = 'stop_id,stop_name,stop_lat,stop_lon\n'
 
@@ -127,12 +128,13 @@ def stops_csv() -> str:
     return ''.join(rows)
 
 
-def write_gtfs(path: Path) -> None:
-    """Write the timetable."""
+def write_gtfs(path: Path, *, later: bool = False) -> None:
+    """Write the timetable; later moves the first bus from 07:10 to 07:20."""
     with zipfile.ZipFile(path, 'w') as feed:
         feed.writestr('stops.txt', stops_csv())
         for name, body in GTFS_FILES:
-            feed.writestr(name, body)
+            moved = body.replace('07:10', '07:20').replace('07:15', '07:25')
+            feed.writestr(name, moved if later else body)
 
 
 def make_cell(key: str, lon: float, lat: float) -> Cell:
@@ -140,12 +142,11 @@ def make_cell(key: str, lon: float, lat: float) -> Cell:
     return Cell(key, (0, 0), 0, 0, lon, lat, 1, in_urban_centre=True)
 
 
-@pytest.fixture(scope='module')
-def router(tmp_path_factory):
-    """One router over cells O (0), D (1) and X (2)."""
-    work = tmp_path_factory.mktemp('r5')
+def build_router(work: Path, *, later: bool = False) -> R5Router:
+    """Write the fixture files under work and route over cells O, D and X."""
+    work.mkdir(parents=True, exist_ok=True)
     write_street(work / 'street.osm.pbf')
-    write_gtfs(work / 'feed.zip')
+    write_gtfs(work / 'feed.zip', later=later)
     cells = [
         make_cell('O', lon_at(O_M), LAT),
         make_cell('D', lon_at(D_M), LAT),
@@ -156,6 +157,12 @@ def router(tmp_path_factory):
         gtfs_zip=work / 'feed.zip',
         cells=cells,
     )
+
+
+@pytest.fixture(scope='module')
+def router(tmp_path_factory):
+    """One router over cells O (0), D (1) and X (2)."""
+    return build_router(tmp_path_factory.mktemp('r5'))
 
 
 def minutes_o_to_d(  # noqa: WPS211
@@ -258,11 +265,12 @@ def test_core_rows(router):
 def test_supplement_rows(router):
     """Percentiles of 120 one-minute departures from 07:00, as the real run.
 
-    O to D is reachable for 38 of the 120 minutes (07:00 to 07:07 on the
-    07:10 bus, 07:08 to 07:37 on the 07:40 bus), so the median is missing.
-    The 25th percentile falls on the 31st to 33rd smallest time: sixteen
-    values lie in 10.5 to 17.5, then 18.5, 19.5 and so on once each, which
-    puts it near 32 to 34.
+    R5 wants the walker at the stop 60 s before departure, so 07:07 misses
+    the 07:10 bus. O to D is reachable for 37 of the 120 minutes (07:00 to
+    07:06 on the 07:10 bus, 07:07 to 07:36 on the 07:40 bus), so the median
+    is missing. The 25th percentile falls near the 30th smallest time:
+    fourteen values lie in 11.5 to 17.5, then 18.5, 19.5 and so on once
+    each, which puts it near 33 to 34.
     """
     rows = router.supplement_rows([0], SERVICE_DAY)
     assert sorted(rows) == [P25, MEDIAN, P75]
@@ -284,3 +292,20 @@ def test_argv_restored_after_failure(router, monkeypatch):
             max_time=dt.timedelta(minutes=60),
         )
     assert sys.argv == ['prog', '-m', 'x']
+
+
+def test_same_file_names_use_their_own_content(tmp_path):
+    """r5py links inputs by bare name: a second feed of that name must win."""
+    first = build_router(tmp_path / 'first')
+    second = build_router(tmp_path / 'second', later=True)
+    assert abs(minutes_o_to_d(first, (7, 0)) - EXPECTED_EARLY) <= 1
+    assert abs(minutes_o_to_d(second, (7, 0)) - EXPECTED_LATER) <= 1
+
+
+def test_link_to_a_deleted_input_is_replaced(tmp_path):
+    """A cached link whose target is gone must not break or win."""
+    gone = tmp_path / 'gone'
+    build_router(gone)
+    shutil.rmtree(gone)
+    later = build_router(tmp_path / 'later', later=True)
+    assert abs(minutes_o_to_d(later, (7, 0)) - EXPECTED_LATER) <= 1
