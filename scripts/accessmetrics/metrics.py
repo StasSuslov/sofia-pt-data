@@ -2,34 +2,37 @@
 
 import numpy as np
 
-from accessmetrics.constants import PROXIMITY_SPEED_KMH, UNREACHABLE
+from accessmetrics.constants import (
+    CORE_MEAN_OFFSET_MIN,
+    PERCENTILE_OFFSET_MIN,
+    PROXIMITY_SPEED_KMH,
+    UNREACHABLE,
+)
 
 METRES_PER_KM = 1000
 MINUTES_PER_HOUR = 60
 
 
 def _stored(minutes: np.ndarray) -> np.ndarray:
-    """Round up to whole minutes as uint8, NaN as UNREACHABLE."""
+    """Return whole minutes as uint8, NaN as UNREACHABLE."""
     known = np.isfinite(minutes)
+    if (minutes[known] >= UNREACHABLE).any():
+        raise ValueError(f'a travel time reaches the marker {UNREACHABLE}')
     # NaN is replaced before the cast: casting NaN to uint8 warns
-    return np.where(
-        known,
-        np.ceil(np.where(known, minutes, 0)),
-        UNREACHABLE,
-    ).astype(
+    return np.where(known, np.where(known, minutes, 0), UNREACHABLE).astype(
         np.uint8,
     )
 
 
 def core_minutes(runs: np.ndarray) -> np.ndarray:
-    """Return ceil of the core mean, UNREACHABLE if any run is NaN."""
+    """Return ceil(mean + offset), UNREACHABLE if any run is NaN."""
     # a NaN mean stays NaN without a warning, unlike np.nanmean
-    return _stored(runs.mean(axis=0))
+    return _stored(np.ceil(runs.mean(axis=0) + CORE_MEAN_OFFSET_MIN))
 
 
 def percentile_minutes(percentiles: np.ndarray) -> np.ndarray:
-    """Return supplement percentile minutes as uint8, NaN as UNREACHABLE."""
-    return _stored(percentiles)
+    """Return floor(value) + offset as uint8, NaN as UNREACHABLE."""
+    return _stored(np.floor(percentiles) + PERCENTILE_OFFSET_MIN)
 
 
 def proximity_radius_m(threshold_min: int) -> float:

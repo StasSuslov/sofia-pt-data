@@ -24,6 +24,7 @@ from accessmetrics.metrics import (  # noqa: E402  # after the importorskip guar
 
 RUNS = 9
 BASE = 30.0
+HALF_MINUTE = 0.5
 RAISED = 31.0
 RAISED_RUNS = 3
 SEED = 20261212
@@ -51,12 +52,12 @@ def fill(head: float, count: int) -> np.ndarray:
     return np.where(first, head, BASE)
 
 
-def test_core_minutes_ceil():
-    """A mean of 30.0 stays 30; 30.33 rounds up to 31."""
+def test_core_minutes_ceil_of_mean_plus_half():
+    """R5 cuts seconds: a mean of 30.0 stores 31, 29.0 stores 30."""
+    below = fill(BASE - 1, RUNS)
     exact = fill(BASE, 0)
-    fraction = fill(RAISED, RAISED_RUNS)
-    assert core_minutes(exact)[0, 0] == SHORT
-    assert core_minutes(fraction)[0, 0] == SHORT + 1
+    assert core_minutes(below)[0, 0] == SHORT
+    assert core_minutes(exact)[0, 0] == SHORT + 1
     assert core_minutes(exact).dtype == np.uint8
 
 
@@ -69,7 +70,7 @@ def test_core_minutes_any_nan_is_unreachable():
 
 
 def test_stored_minutes_preserve_reachability():
-    """The stored ceil keeps the mean-below-threshold decision."""
+    """Stored <= T exactly when the mean plus half a minute is <= T."""
     runs = np.random.default_rng(SEED).integers(
         0,
         MAX_MINUTES + 1,
@@ -77,7 +78,24 @@ def test_stored_minutes_preserve_reachability():
     )
     stored = core_minutes(runs.astype(float))
     for threshold in THRESHOLDS_MIN:
-        assert ((runs.mean(axis=0) <= threshold) == (stored <= threshold)).all()
+        reach = runs.mean(axis=0) + HALF_MINUTE <= threshold
+        assert (reach == (stored <= threshold)).all()
+
+
+def test_stored_percentile_preserves_reachability():
+    """Stored <= T exactly when floor(t) < T."""
+    whole = np.arange(MAX_MINUTES + 1.0).reshape(1, -1)
+    stored = percentile_minutes(whole)
+    for threshold in THRESHOLDS_MIN:
+        assert ((whole < threshold) == (stored <= threshold)).all()
+
+
+def test_stored_minutes_refuse_to_wrap():
+    """A finite time that would reach the marker raises, not wraps."""
+    with pytest.raises(ValueError, match='marker'):
+        percentile_minutes(np.array([[float(UNREACHABLE)]]))
+    with pytest.raises(ValueError, match='marker'):
+        core_minutes(np.full((RUNS, 1, 1), float(UNREACHABLE)))
 
 
 def test_percentile_minutes_nan_is_unreachable():
@@ -86,7 +104,7 @@ def test_percentile_minutes_nan_is_unreachable():
         warnings.simplefilter('error')
         stored = percentile_minutes(np.array([[12.0, np.nan]]))
     assert stored.dtype == np.uint8
-    assert stored.tolist() == [[12, UNREACHABLE]]
+    assert stored.tolist() == [[13, UNREACHABLE]]
 
 
 def test_radius():

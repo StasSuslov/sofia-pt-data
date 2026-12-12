@@ -16,6 +16,11 @@ HEX_FLAT_TO_FLAT_M = 250.0
 UNSNAPPED_POPULATION_LIMIT = 0.01
 UNREACHABLE = 255
 CANDIDATE_WINDOW_DAYS = 28
+# R5 returns whole minutes with the seconds cut off: a mean of x covers true
+# times up to x + 1, so the stored value counts the mid-point of that minute
+CORE_MEAN_OFFSET_MIN = 0.5
+# a percentile of x whole minutes is a time below x + 1, so x < T is the rule
+PERCENTILE_OFFSET_MIN = 1
 
 # Input archive
 SOURCE_KINDS = ('population', 'municipality', 'street_network', 'urban_centre')
