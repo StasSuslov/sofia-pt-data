@@ -226,12 +226,16 @@ function summaryHtml(
   enabledTypes: number[],
   presentTypes: number[],
 ): string {
+  const typical = manifest.mode === "typical_weekday" && currentPeriod;
   let what: string;
-  if (manifest.mode === "typical_weekday" && currentPeriod) {
-    const p = currentPeriod;
-    what = `Typical weekday median, ${p.first_date} – ${p.last_date} (${p.days_in_median.length} weekdays, ${p.route_count} routes, ${count(p.trip_count)} trips), timeslot ${timeslot}.`;
+  let detail: string;
+  if (typical) {
+    const p = currentPeriod!;
+    what = `Typical weekday median at ${timeslot}`;
+    detail = `${p.first_date} – ${p.last_date} · ${p.days_in_median.length} weekdays · ${p.route_count} routes · ${count(p.trip_count)} trips`;
   } else {
-    what = `${manifest.mode}, a single day — its own median per segment and 15-minute bin, not the typical-weekday median across days. Timeslot ${timeslot}.`;
+    what = `${manifest.mode} at ${timeslot}`;
+    detail = "One day's own median per segment and 15-minute bin, not the typical weekday.";
   }
 
   const filtered = enabledTypes.length < presentTypes.length;
@@ -241,25 +245,33 @@ function summaryHtml(
   const coverage =
     enabledTypes.length === 0
       ? "No transport type is selected, so nothing is drawn."
-      : `${count(drawn)} of ${count(drawable)} segments${scope} have a median at ${timeslot}; the rest were not observed often enough at this time of day to aggregate.`;
+      : `${count(drawn)} of ${count(drawable)} segments${scope} drawn; the rest have too few samples at ${timeslot}.`;
 
   // Next to the coverage line, not folded into the limitations list: a day
   // with a hole in it changes how the map in front of the reader is read.
   const notice = incompleteNotice(manifest);
   const incomplete = notice ? `<p class="notice">${notice}</p>` : "";
 
-  // Only the non-empty case is on screen: an exclusion changes how the map is
-  // read, "none" is a line the reader scrolls past every single time. The day
-  // select still names every excluded day with its reason.
-  const excluded =
-    manifest.mode === "typical_weekday" && excludedDays.length > 0
-      ? `<p class="hint">${excludedDays.length} day(s) excluded from the median: ${excludedDays.map((d) => `${d.date} (${d.reason})`).join(", ")}.</p>`
-      : "";
+  // Only weekdays inside this period's span: weekends never enter a median, and
+  // a day outside the span belongs to another period. The day select still
+  // names every excluded day with its reason.
+  const left = typical
+    ? excludedDays.filter(
+        (d) =>
+          d.reason !== "weekend" &&
+          d.date >= currentPeriod!.first_date &&
+          d.date <= currentPeriod!.last_date,
+      )
+    : [];
+  const excluded = left.length
+    ? `<p class="hint">Left out: ${left.map((d) => `${d.date} (${d.reason.replaceAll("_", " ")})`).join(", ")}.</p>`
+    : "";
 
   return `
     <div class="legend-block">
       <h3>What this shows</h3>
       <p>${what}</p>
+      <p class="hint">${detail}</p>
       <p class="hint">${coverage}</p>
       ${incomplete}
       ${excluded}
