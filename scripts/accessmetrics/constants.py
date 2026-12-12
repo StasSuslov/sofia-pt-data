@@ -1,0 +1,23 @@
+"""Method constants. They do not depend on the city."""
+
+import datetime as dt
+
+THRESHOLDS_MIN = (30, 45)
+PROXIMITY_SPEED_KMH = 15
+CORE_FIRST = dt.time(7, 0)
+CORE_STEP_MIN = 15
+CORE_COUNT = 9
+SUPPLEMENT_WINDOW_MIN = 120
+SUPPLEMENT_PERCENTILES = (25, 50, 75)
+WALK_SPEED_KMH = 4.788
+MAX_TIME_MIN = 60
+MAX_RIDES = 8
+HEX_FLAT_TO_FLAT_M = 250.0
+UNSNAPPED_POPULATION_LIMIT = 0.01
+UNREACHABLE = 255
+CANDIDATE_WINDOW_DAYS = 28
+
+# Input archive
+SOURCE_KINDS = ('population', 'municipality', 'street_network', 'urban_centre')
+DOWNLOAD_TIMEOUT_SEC = 60
+DOWNLOAD_CHUNK_BYTES = 1048576

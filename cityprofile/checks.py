@@ -9,6 +9,7 @@ from cityprofile.schema import (
     check_header,
 )
 
+SOURCE_KEYS = ('url', 'file_name', 'licence')
 BBOX_EDGES = ('lat_min', 'lat_max', 'lon_min', 'lon_max')
 
 
@@ -62,6 +63,24 @@ def _check_auth(path: Path, profile: dict) -> None:
         )
 
 
+def _check_source(path: Path, name: str, source: dict, keys: tuple) -> None:
+    for key in keys:
+        if not source.get(key):
+            raise CityProfileError(
+                f'{path} accessibility source {name!r} is missing {key!r}',
+            )
+
+
+def _check_accessibility(path: Path, block: dict) -> None:
+    if not block.get('metric_crs'):
+        raise CityProfileError(f"{path} accessibility has no 'metric_crs'")
+    for name in ('population', 'municipality', 'street_network'):
+        _check_source(path, name, block.get(name) or {}, SOURCE_KEYS)
+    _check_source(path, 'population', block['population'], ('count_field',))
+    if block.get('urban_centre') is not None:  # null: no usable source
+        _check_source(path, 'urban_centre', block['urban_centre'], SOURCE_KEYS)
+
+
 def validate_profile(path: Path, profile: dict, slug: str) -> None:
     """Raise CityProfileError unless `profile` has every field the code reads.
 
@@ -74,3 +93,6 @@ def validate_profile(path: Path, profile: dict, slug: str) -> None:
     _check_feeds(path, profile)
     _check_attribution(path, profile['attribution'])
     _check_auth(path, profile)
+    block = profile.get('accessibility')
+    if block is not None:
+        _check_accessibility(path, block)

@@ -43,5 +43,37 @@
 
   "known_limitations": [
     "The GTFS-RT feed carries no Sofia metro vehicles; this export describes surface transport only."
-  ]
+  ],
+  "accessibility": {
+    "metric_crs": "EPSG:32634",
+    "population": {
+      "url": "https://api.sofiaplan.bg/datasets/218",
+      "file_name": "sofiaplan-218.geojson",
+      "licence": "CC BY 4.0",
+      "licence_provenance": "Catalogue card https://urbandata.sofia.bg/dataset/population-data, read 2026-12-12: licence field 'Не са зададени лицензни права' (notspecified), so the portal's General Terms v1.1 section 5.1 default applies, CC BY 4.0.",
+      "count_field": "nbroi_lica",
+      "census_year": 2011,
+      "note": "National Statistical Institute census 2011, geocoded by address; 90,897 address points, 69,624 with a resident count, the rest null. Sum of residents 1,177,165."
+    },
+    "municipality": {
+      "url": "https://urbandata.sofia.bg/dataset/d5775bea-95c0-493e-b20e-106648103ba2/resource/9d582567-0d13-4daf-b271-0514bb6e6a73/download/regions_sofia.zip",
+      "file_name": "regions_sofia.zip",
+      "licence": "CC BY",
+      "licence_provenance": "Catalogue card https://urbandata.sofia.bg/dataset/regions_sofia-zip, read 2026-12-12: 'Creative Commons Признание', rel dc:rights http://www.opendefinition.org/licenses/cc-by. The card names no version.",
+      "note": "24 districts of Sofia Municipality, GIS Sofia, current as of 2026-08-28; their union is the municipality."
+    },
+    "street_network": {
+      "url": "https://download.geofabrik.de/europe/bulgaria-latest.osm.pbf",
+      "file_name": "bulgaria.osm.pbf",
+      "licence": "ODbL 1.0",
+      "licence_provenance": "Footer of https://download.geofabrik.de/europe/bulgaria.html, read 2026-12-12: 'Data processed by Geofabrik GmbH and created by OpenStreetMap Contributors | License: ODbL 1.0'."
+    },
+    "urban_centre": {
+      "url": "https://ec.europa.eu/eurostat/cache/GISCO/geodatafiles/HDENS_CLST_2011.zip",
+      "file_name": "gisco-hdens-clst-2011.zip",
+      "licence": "Non-commercial use with acknowledgement: 'Data source population grid information: Eurostat, EFGS.'",
+      "licence_provenance": "Dataset metadata inside the archive (HDENS_CLST_2011_metadata_geoportal.xml), read 2026-12-12: 'This dataset is publicly available and can be used for non commercial purposes.' It is narrower than Eurostat's site-wide CC BY 4.0 notice, and a dataset's own notice takes precedence there.",
+      "note": "High-density clusters on the 2011 1 km2 population grid, GeoTIFF in EPSG:3035, each cell carrying its cluster's population. DG REGIO WP 01/2020 defines its 837 urban centres on the same 2011 grid. The city's urban centre is the cluster overlapping the municipality the most."
+    }
+  }
 }

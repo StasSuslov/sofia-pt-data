@@ -19,6 +19,10 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
+from accessmetrics.profile import (  # noqa: E402  # needs the sys.path.insert above
+    require_accessibility,
+)
+
 from config import (  # noqa: E402  # needs the sys.path.insert above
     REQUIRED_FEEDS,
     SPEED_FIELD_UNITS,
@@ -288,3 +292,79 @@ def test_load_for_path_explicit_slug_wins():
     # An explicit --city overrides whatever (or nothing) the path resolves to.
     profile = load_city_for_path(Path('/some/other/city/dir'), slug='sofia')
     assert profile['slug'] == 'sofia'
+
+
+# ─── accessibility block ───────────────────────────────────────────────────
+
+
+def _drop_accessibility(profile: dict) -> None:
+    profile.pop('accessibility')
+
+
+def _drop_population_licence(profile: dict) -> None:
+    profile['accessibility']['population'].pop('licence')
+
+
+def _drop_metric_crs(profile: dict) -> None:
+    profile['accessibility'].pop('metric_crs')
+
+
+def _drop_street_network_file_name(profile: dict) -> None:
+    profile['accessibility']['street_network'].pop('file_name')
+
+
+def _null_urban_centre(profile: dict) -> None:
+    profile['accessibility']['urban_centre'] = None
+
+
+def _load_mutated(cities_dir: Path, mutate) -> dict:
+    profile = load_sofia_dict()
+    mutate(profile)
+    write_profile(cities_dir, 'sofia.json', profile)
+    return load_city('sofia')
+
+
+def test_accessibility_block_is_optional(cities_dir):
+    """A profile without the block loads: the block is not for every city."""
+    assert 'accessibility' not in _load_mutated(
+        cities_dir,
+        _drop_accessibility,
+    )
+
+
+def test_accessibility_population_without_licence(
+    cities_dir,
+):
+    """Each source states its own licence, never inherits one."""
+    profile = load_sofia_dict()
+    _drop_population_licence(profile)
+    write_profile(cities_dir, 'sofia.json', profile)
+
+    with pytest.raises(CityProfileError, match='population'):
+        load_city('sofia')
+
+
+def test_accessibility_urban_centre_may_be_null(cities_dir):
+    """A city with no usable urban-centre source says null and loads."""
+    loaded = _load_mutated(cities_dir, _null_urban_centre)
+
+    assert loaded['accessibility']['urban_centre'] is None
+
+
+def test_accessibility_without_metric_crs(cities_dir):
+    """Distances are measured in the profile's CRS, so it is required."""
+    _assert_rejected(cities_dir, _drop_metric_crs)
+
+
+def test_accessibility_source_without_file_name(cities_dir):
+    """The archive names its files after file_name."""
+    _assert_rejected(cities_dir, _drop_street_network_file_name)
+
+
+def test_require_accessibility_without_block():
+    """A city with no accessibility block cannot be run through the metric."""
+    profile = load_sofia_dict()
+    _drop_accessibility(profile)
+
+    with pytest.raises(CityProfileError):
+        require_accessibility(profile)

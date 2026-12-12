@@ -1,0 +1,9 @@
+r5py==1.1.7
+geopandas==1.2.1
+numpy==2.5.5
+osmium==4.4.0
+pyproj==3.8.0
+pytest==9.2.0
+rasterio==1.5.2
+requests==2.34.2
+shapely==2.2.0

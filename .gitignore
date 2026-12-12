@@ -38,3 +38,4 @@ logs/
 data/**
 !data/**/
 !data/**/*.manifest.json
+.venv-accessibility/
