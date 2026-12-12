@@ -22,6 +22,7 @@ from accessmetrics.runner import AccessibilityStop, assemble, run_batches
 from synthetic_city import read_json
 
 DAY = dt.date.fromisoformat('2026-12-15')
+DROPPED_STOP_COUNT = 3
 CELLS = 5
 BATCH = 2
 BATCHES = 3
@@ -159,20 +160,90 @@ def test_gtfs_drop_files_work_on_a_copy(tmp_path, monkeypatch):
     original = tmp_path / 'gtfs.zip'
     write_gtfs(original)
     monkeypatch.setattr(constants, 'GTFS_DROP_FILES', (SHAPES,))
+    monkeypatch.setattr(constants, 'GTFS_DROP_LOCATION_TYPES', ())
 
-    copy, dropped = r5_copy(original, tmp_path / 'work')
+    copy, dropped, stops = r5_copy(original, tmp_path / 'work')
 
-    assert dropped == [SHAPES]
+    assert (dropped, stops) == ([SHAPES], 0)
     assert zipfile.ZipFile(copy).namelist() == ['stops.txt']
     assert zipfile.ZipFile(original).namelist() == ['stops.txt', SHAPES]
 
 
-def test_gtfs_without_drop_files_is_used_as_is(tmp_path):
-    """No names, no copy."""
+def test_gtfs_without_drop_rules_is_used_as_is(tmp_path, monkeypatch):
+    """No names and no location types, no copy."""
     original = tmp_path / 'gtfs.zip'
     write_gtfs(original)
+    monkeypatch.setattr(constants, 'GTFS_DROP_FILES', ())
+    monkeypatch.setattr(constants, 'GTFS_DROP_LOCATION_TYPES', ())
 
-    assert r5_copy(original, tmp_path / 'work') == (original, [])
+    assert r5_copy(original, tmp_path / 'work') == (original, [], 0)
+
+
+STOPS_HEADER = '\ufeffstop_id,stop_name,location_type,parent_station\r\n'
+KEPT_ROWS = (
+    '1,"Main, ""north""\r\nplatform",0,\r\n',
+    '2,Stop two,,\r\n',
+    '5,Station,1,\r\n',
+    '7,"Gate 3",2,5\r\n',
+)
+DROPPED_ROWS = ('3,,3,5\r\n', '4,"",4,\r\n', '6,"3,4",3 ,5\r\n')
+STOPS_KEPT = ''.join(KEPT_ROWS)
+STOPS_DROPPED = ''.join(DROPPED_ROWS)
+INTERLEAVED = ''.join(
+    kept + dropped
+    for kept, dropped in zip(KEPT_ROWS, (*DROPPED_ROWS, ''), strict=True)
+)
+FEED_MEMBERS = (
+    ('pathways.txt', 'pathway_id,from_stop_id\n1,3\n'),
+    ('trips.txt', 'trip_id\n  T1 \n'),
+)
+TRIPS_TEXT = 'trip_id\n  T1 \n'
+
+
+def write_feed(path: Path, stops: str, *, members=FEED_MEMBERS) -> None:
+    """Write a feed with the given stops.txt text and other members."""
+    with zipfile.ZipFile(path, 'w') as feed:
+        feed.writestr('stops.txt', stops.encode())
+        for name, body in members:
+            feed.writestr(name, body)
+
+
+def test_stops_filter_keeps_other_rows(tmp_path):
+    """Types 3 and 4 go; quoted commas and line breaks and the BOM stay."""
+    original = tmp_path / 'gtfs.zip'
+    write_feed(original, STOPS_HEADER + INTERLEAVED)
+    before = original.read_bytes()
+
+    copy, *lost = r5_copy(original, tmp_path / 'work')
+
+    with zipfile.ZipFile(copy) as feed:
+        assert feed.read('stops.txt').decode() == STOPS_HEADER + STOPS_KEPT
+        assert feed.read('trips.txt') == TRIPS_TEXT.encode()
+        assert feed.namelist() == ['stops.txt', 'trips.txt']
+    assert lost == [['pathways.txt'], DROPPED_STOP_COUNT]
+    assert original.read_bytes() == before
+
+
+def test_stops_without_location_type_copied_as_is(tmp_path):
+    """No location_type column: nothing to drop, bytes unchanged."""
+    original = tmp_path / 'gtfs.zip'
+    text = 'stop_id,stop_name\n1,A\n3,\n'
+    write_feed(original, text)
+
+    copy, _, stops = r5_copy(original, tmp_path / 'work')
+
+    assert stops == 0
+    assert zipfile.ZipFile(copy).read('stops.txt').decode() == text
+
+
+def test_r5_copy_is_deterministic(tmp_path):
+    """The same input gives the same bytes."""
+    original = tmp_path / 'gtfs.zip'
+    write_feed(original, STOPS_HEADER + INTERLEAVED)
+    first = r5_copy(original, tmp_path / 'one')[0]
+    second = r5_copy(original, tmp_path / 'two')[0]
+    assert first.read_bytes() == second.read_bytes()
+    assert not list((tmp_path / 'one').glob('*.part'))
 
 
 def test_fingerprint_mismatch_names_the_field(tmp_path):

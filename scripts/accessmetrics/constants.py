@@ -31,5 +31,8 @@ DOWNLOAD_CHUNK_BYTES = 1048576
 # Run
 DEFAULT_BATCH_SIZE = 100
 # members of the GTFS zip that R5 cannot read; left out of a copy only
-GTFS_DROP_FILES: tuple[str, ...] = ()
+GTFS_DROP_FILES: tuple[str, ...] = ('pathways.txt',)
+# stops.txt rows of these location types go too: entrances and path nodes may
+# have no stop_name, which R5 refuses, and only pathways.txt refers to them
+GTFS_DROP_LOCATION_TYPES: tuple[str, ...] = ('3', '4')
 STOP_EXIT_CODE = 3

@@ -31,6 +31,7 @@ PARAMETER_NAMES = (
     'CORE_MEAN_OFFSET_MIN',
     'PERCENTILE_OFFSET_MIN',
     'GTFS_DROP_FILES',
+    'GTFS_DROP_LOCATION_TYPES',
 )
 
 
@@ -119,6 +120,7 @@ def build_manifest(run: Run, unsnapped: set[int], timing: dict) -> dict:
             'service_day': found.day.day.isoformat(),
             'departures': found.day.departures,
             'dropped_files': run.dropped,
+            'dropped_stops': run.dropped_stops,
         },
         'params': method_params(),
         'versions': versions(),

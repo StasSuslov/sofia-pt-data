@@ -157,6 +157,7 @@ def test_manifest_feed_cells_and_parameters(out_dir):
     gtfs, cells = manifest['gtfs'], manifest['cells']
     assert manifest['schema_version'] == 1
     assert (gtfs['service_day'], gtfs['dropped_files']) == (SERVICE_DAY, [])
+    assert gtfs['dropped_stops'] == 0
     assert (cells['count'], cells['unsnapped']['count']) == (CELL_COUNT, 0)
     assert {'params', 'versions', 'timing'} <= set(manifest)
 

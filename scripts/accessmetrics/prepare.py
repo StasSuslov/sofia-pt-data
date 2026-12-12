@@ -40,5 +40,6 @@ def locate(data_dir: Path, explicit_gtfs: Path | None) -> Located:
 
 def load_run(data_dir: Path, found: Located) -> Run:
     """Read the cells and prepare the feed R5 reads."""
-    feed, dropped = r5_copy(found.gtfs, found.work_dir)
-    return Run(found, read_city(data_dir, found.records), feed, dropped)
+    feed, dropped, stops = r5_copy(found.gtfs, found.work_dir)
+    city = read_city(data_dir, found.records)
+    return Run(found, city, feed, dropped, stops)

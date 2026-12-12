@@ -51,6 +51,7 @@ def _report(run: Run, router, network: float) -> dict:
         },
         'unsnapped': shares,
         'dropped_files': run.dropped,
+        'dropped_stops': run.dropped_stops,
         'cpu_count': os.cpu_count() or 1,
         'network_build_sec': network,
         **timings,

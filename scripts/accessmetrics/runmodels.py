@@ -37,6 +37,7 @@ class Run(NamedTuple):
     city: City
     feed: Path
     dropped: list[str]
+    dropped_stops: int
 
 
 class DomainTable(NamedTuple):
