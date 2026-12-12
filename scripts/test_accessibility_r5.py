@@ -7,11 +7,11 @@ stop B, two departures from A, and a point 10 km north with no street.
 
 import datetime as dt
 import os
-import re
 import shutil
 import subprocess
 import sys
 import zipfile
+from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
@@ -40,8 +40,10 @@ O_M, A_M, B_M, D_M = 0, 200, 5800, 6000
 X_NORTH_M = 10000
 SERVICE_DAY = dt.date.fromisoformat('2026-12-14')
 MEDIAN = 50
+P25, P75 = 25, 75
+CORE_COUNT = 9
 TIGHT_MAX_MIN = 30
-CACHE_ENV = 'XDG_CACHE_HOME'
+EXPECTED_EARLY = 17.5  # 2.5 walk, 7.5 wait for 07:10, 5 ride, 2.5 walk
 STOPS_HEADER = 'stop_id,stop_name,stop_lat,stop_lon\n'
 
 GTFS_FILES = (
@@ -80,13 +82,13 @@ def java_major() -> int:
         text=True,
         check=False,
     ).stderr
-    found = re.search(r'version "(\d+)', banner)
-    return int(found.group(1)) if found else 0
+    major = banner.partition('"')[2].partition('.')[0]
+    return int(major) if major.isdigit() else 0
 
 
 pytestmark = pytest.mark.skipif(
-    java_major() < MIN_JDK,
-    reason=f'needs a JDK of at least {MIN_JDK}',
+    java_major() < MIN_JDK or find_spec('r5py') is None,
+    reason=f'needs r5py and a JDK of at least {MIN_JDK}',
 )
 
 
@@ -142,7 +144,6 @@ def make_cell(key: str, lon: float, lat: float) -> Cell:
 def router(tmp_path_factory):
     """One router over cells O (0), D (1) and X (2)."""
     work = tmp_path_factory.mktemp('r5')
-    os.environ[CACHE_ENV] = str(work / 'cache')
     write_street(work / 'street.osm.pbf')
     write_gtfs(work / 'feed.zip')
     cells = [
@@ -180,7 +181,7 @@ def test_wait_counts_from_departure_minute(router):
     """O to D is 2.5 min walk, wait, 5 min ride and 2.5 min walk."""
     early = minutes_o_to_d(router, (7, 0))
     later = minutes_o_to_d(router, (7, 5))
-    assert 16 <= early <= 20  # noqa: WPS432  # expected 17.5
+    assert abs(early - EXPECTED_EARLY) <= 1  # R5 reports whole minutes
     assert 4 <= early - later <= 6  # noqa: WPS432
 
 
@@ -198,9 +199,19 @@ def test_one_minute_window_is_one_departure(router):
     assert ten_minutes > 30  # noqa: WPS432
 
 
+def test_one_minute_window_does_not_widen(router):
+    """07:06 reaches A at 07:08:30 and boards at 07:10: 11.5 min.
+
+    A window silently widened to five minutes would also see departures
+    07:08 to 07:10, which miss the bus, and its median would be above 30.
+    """
+    assert 11 <= minutes_o_to_d(router, (7, 6)) <= 12  # noqa: WPS432
+
+
 def test_unsnapped_point_is_reported(router):
     """X is 10 km from any street, O and D lie on it."""
     assert router.unsnapped() == {2}
+    assert all(isinstance(index, int) for index in router.unsnapped())
 
 
 def test_unsnapped_cells_keep_indices(router):
@@ -216,3 +227,60 @@ def test_unsnapped_cells_keep_indices(router):
     assert np.isnan(matrix[0]).all()
     assert np.isnan(matrix[1, 2])
     assert matrix[1, 1] > 0
+
+
+def test_wrong_direction_is_missing(router):
+    """The bus runs A to B only and D to O on foot is 75 min: D to O is NaN."""
+    matrix = router.travel_times(
+        [0, 1],
+        departure=dt.datetime.combine(SERVICE_DAY, dt.time(7, 0)),
+        window=dt.timedelta(minutes=1),
+        percentiles=[MEDIAN],
+        max_time=dt.timedelta(minutes=60),
+    )[MEDIAN]
+    assert abs(matrix[0, 1] - EXPECTED_EARLY) <= 1
+    assert np.isnan(matrix[1, 0])
+
+
+def test_core_rows(router):
+    """Nine runs: 07:00 17.5, 07:15 32.5 (the 07:40 bus), 07:30 17.5, then none.
+
+    From 07:45 the walker reaches A after the last bus, so D is out of reach.
+    """
+    rows = router.core_rows([0, 1], SERVICE_DAY)
+    assert rows.shape == (CORE_COUNT, 2, 3)
+    o_to_d = rows.T[1, 0]  # (n, b, 9) to the nine runs
+    reachable, missing = np.split(o_to_d, [3])
+    assert np.allclose(reachable, [17.5, 32.5, 17.5], atol=1)
+    assert np.isnan(missing).all()
+
+
+def test_supplement_rows(router):
+    """Percentiles of 120 one-minute departures from 07:00, as the real run.
+
+    O to D is reachable for 38 of the 120 minutes (07:00 to 07:07 on the
+    07:10 bus, 07:08 to 07:37 on the 07:40 bus), so the median is missing.
+    The 25th percentile falls on the 31st to 33rd smallest time: sixteen
+    values lie in 10.5 to 17.5, then 18.5, 19.5 and so on once each, which
+    puts it near 32 to 34.
+    """
+    rows = router.supplement_rows([0], SERVICE_DAY)
+    assert sorted(rows) == [P25, MEDIAN, P75]
+    assert rows[P25].shape == (1, 3)
+    assert 32 <= rows[P25][0, 1] <= 34  # noqa: WPS432
+    assert np.isnan(rows[MEDIAN][0, 1])
+    assert np.isnan(rows[P75][0, 1])
+
+
+def test_argv_restored_after_failure(router, monkeypatch):
+    """A failing r5py call gives sys.argv back."""
+    monkeypatch.setattr(sys, 'argv', ['prog', '-m', 'x'])
+    with pytest.raises(AttributeError):
+        router.travel_times(
+            [0],
+            departure=dt.datetime.combine(SERVICE_DAY, dt.time(7, 0)),
+            window='bad',
+            percentiles=[MEDIAN],
+            max_time=dt.timedelta(minutes=60),
+        )
+    assert sys.argv == ['prog', '-m', 'x']

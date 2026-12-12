@@ -27,6 +27,9 @@ CORE_WINDOW = dt.timedelta(minutes=1)
 class Router(Protocol):
     """Travel times of the core and supplement runs for a batch of origins."""
 
+    def unsnapped(self) -> set[int]:
+        """Return indices of cells with no street within the snap radius."""
+
     def core_rows(self, origins: list[int], day: dt.date) -> np.ndarray:
         """Return float (9, b, n): one one-minute run per core departure."""
 
@@ -51,7 +54,9 @@ class R5Router:
         """Load the network and snap every cell once."""
         self._network = load_network(osm_pbf, gtfs_zip)
         self._points = snap_cells(self._network, cells)
-        self._unsnapped = set(self._points.index[self._points.is_empty])
+        self._unsnapped = {
+            int(index) for index in self._points.index[self._points.is_empty]
+        }
 
     def unsnapped(self) -> set[int]:
         """Return indices of cells with no street within the snap radius."""
