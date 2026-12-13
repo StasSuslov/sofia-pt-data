@@ -592,6 +592,106 @@ Every run writes a manifest with the SHA-256, source address, licence and date
 of each input, the GTFS snapshot included, the chosen day, all parameters, the
 engine's fixed limits, the versions and the commit of the code.
 
+## Accessibility with observed running times
+
+This section went out before any accessibility figure with observed running
+times was computed. The runs that follow it have to match it.
+
+The question: the run above assumes every bus keeps to its timetable. How many
+residents can you reach when one line runs as it does on the street instead?
+
+**What changes.** One route at a time. Everything else stays as in the
+scheduled run: the snapshot, the day, the hexagons, the nine departures and
+the minute-by-minute window, the engine and its limits. R5 reads a copy of the
+feed in which only the stop times of that route's trips are replaced. Other
+routes keep their timetable, even where they share a street with it, so the
+difference covers one line and understates what traffic does to the whole
+corridor.
+
+**Passage times.** They come from the vehicle positions archive described
+above. A trip is the run of one vehicle under one `trip_id` within one day's
+file, with the time of each fix taken from `vehicle_ts`. I project each fix
+onto the trip's shape from the static feed and drop fixes more than 60 m from
+it. The distance along the shape may slip back by up to 30 m, which I read as
+GPS noise; a fix further back, or more than 2,500 m ahead of the last one, is
+dropped. Stops sit on the shape in their order. For each stop I take the
+first point after the previous stop where the shape comes within 60 m of it,
+and then the point closest to the stop within the next 200 m of shape. A bus
+passes a stop when its distance along the
+shape reaches the stop's; I interpolate the time linearly between the two
+fixes on either side, and only if they are at most 180 seconds apart. At the
+first stop I use a point 40 m past it, so that waiting at the terminal does
+not count as running. A trip needs at least five fixes and passage times at
+three stops or more.
+
+**Link times.** A link is the stretch between two consecutive stops of a
+shape. For each link and each local clock hour, its time is the median over
+weekday trips of the gap between passing its two stops, with the hour taken at
+the first one. It includes the time the bus spends at stops. A link and hour
+with fewer than 20 trips keeps the timetable's time for that stretch.
+
+**Three variants of the line.**
+
+- *Observed.* Every trip leaves its first stop at the scheduled time. It
+  reaches each next stop after the median time of that link in the hour when
+  it starts the link, counted on its own clock as it moves: a trip that leaves
+  at 07:50 crosses links after 08:00 at 08:00 medians. The bus arrives and
+  departs at the same second.
+- *Uncongested.* The same, except that every link always takes its fastest
+  hourly median between 06:00 and 22:59. It shows the line as if each stretch
+  moved as it does in its quietest hour. A link with no hour of 20 trips or
+  more keeps the timetable.
+- *Replay.* Trips run at the times observed on one real day. A trip of the
+  service day takes the observed trip of the replay day that has the same
+  shape and the same scheduled departure from the first stop in that day's
+  snapshot; if two observed trips match, the one with more passage times. A
+  stop without a passage time gets one by interpolation along the
+  shape between the nearest stops that have one; before the first and after
+  the last of them, the timetable's link times carry it. A trip that was not
+  observed, or has passage times at fewer than half of its stops, keeps its
+  timetable. Unlike the other two, this one carries late departures and buses
+  running in pairs. Each replay day is its own run.
+
+In every variant a stop's time is never earlier than the previous stop's.
+
+**First application.** Bus line 94 (`route_id` A57 in the feed), on the
+scheduled run of snapshot 2026-12-13 for 2026-12-14. Link times come from the
+30 weekdays from 2 November to 11 December 2026. 8 December, Students' Day in
+Bulgaria, falls inside and stays. Replay days are the five
+weekdays of the last full week in that window, 7 to 11 December 2026. I chose
+line 94 after looking at its running times and at how often its buses come in
+pairs, in the same archive. Those running-time figures existed before this
+section; accessibility figures with observed times did not.
+
+**What I report.** For every hexagon, the change in accessibility at 30 and
+45 minutes, for the mean of nine departures and for the three percentiles,
+and for each area the change in the resident-weighted average and the number
+of residents in hexagons that lose or gain. Three differences answer three
+questions:
+
+- Observed minus scheduled: how far the timetable is from the street.
+- Uncongested minus observed: what congestion on this line costs.
+- Replay minus observed: what irregular departures and pairs add on top.
+
+Each variant's feed copy comes with a note naming the route, the variant, the
+observation window, the replay day if any, and the SHA-256 of every archive
+file it was built from.
+
+**Limits of this comparison.**
+
+- A link time includes stops, so a slow link can mean traffic or a long
+  boarding. The positions alone cannot tell the two apart.
+- Positions arrive every 45 seconds, and a passage time is an interpolation
+  between them.
+- The observed and uncongested variants keep scheduled departures from the
+  terminal and even gaps between buses. Only the replay shows what late
+  departures and pairs do.
+- The nine core departures are 15 minutes apart, which is coarse for buses
+  running in pairs. For the replay, the percentiles over every minute are the
+  better reading.
+- The window is the morning, 07:00 to 09:00. The evening peak is outside it.
+- The engine works in whole minutes, as in the scheduled run.
+
 ## Integrity and provenance
 
 Each day's archive file ships with a manifest (`scripts/generate_manifest.py`)
