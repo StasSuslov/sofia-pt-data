@@ -76,6 +76,7 @@ class TableRouter:
         unsnapped: set | None = None,
         calls: list | None = None,
         crash_at: int | None = None,
+        moves: dict | None = None,
     ) -> None:
         """Build the true minutes matrix over the cells."""
         known = {(src, dst): minutes for src, dst, minutes in TRAVEL}
@@ -87,10 +88,21 @@ class TableRouter:
         self.lost = set(unsnapped or ())
         self.calls = [] if calls is None else calls
         self.crash_at = crash_at
+        # population of a cell to degrees of latitude its snapped point is north
+        self.moves = moves or {}
+        self.cells = cells
 
     def unsnapped(self) -> set[int]:
         """Return the cells without a street."""
         return set(self.lost)
+
+    def snapped_lonlat(self) -> np.ndarray:
+        """Return each cell on its street: moved north as asked, NaN if lost."""
+        found = np.array([[cell.lon, cell.lat] for cell in self.cells])
+        north = [self.moves.get(cell.pop, 0) for cell in self.cells]
+        found.T[1] += north
+        found[sorted(self.lost)] = np.nan
+        return found
 
     def travel_times(self, origins: list[int], **options) -> dict:
         """Return the true minutes as the median, like R5Router."""

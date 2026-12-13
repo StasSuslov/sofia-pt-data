@@ -30,6 +30,9 @@ class Router(Protocol):
     def unsnapped(self) -> set[int]:
         """Return indices of cells with no street within the snap radius."""
 
+    def snapped_lonlat(self) -> np.ndarray:
+        """Return (n, 2) lon, lat of each cell on its street, NaN if none."""
+
     def core_rows(self, origins: list[int], day: dt.date) -> np.ndarray:
         """Return float (9, b, n): one one-minute run per core departure."""
 
@@ -61,6 +64,13 @@ class R5Router:
     def unsnapped(self) -> set[int]:
         """Return indices of cells with no street within the snap radius."""
         return set(self._unsnapped)
+
+    def snapped_lonlat(self) -> np.ndarray:
+        """Return (n, 2) lon, lat of each cell on its street, NaN if none."""
+        return np.array([
+            (np.nan, np.nan) if point.is_empty else (point.x, point.y)
+            for point in self._points.geometry
+        ])
 
     def travel_times(
         self,

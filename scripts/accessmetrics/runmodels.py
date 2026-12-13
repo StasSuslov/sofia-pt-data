@@ -18,6 +18,7 @@ class Located(NamedTuple):
     day: ServiceDay
     out_dir: Path
     work_dir: Path
+    gtfs_source: dict
 
 
 class City(NamedTuple):
@@ -28,6 +29,7 @@ class City(NamedTuple):
     municipality: BaseGeometry
     urban_centre: BaseGeometry | None
     skipped_empty: int
+    metric_crs: str
 
 
 class Run(NamedTuple):

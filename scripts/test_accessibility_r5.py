@@ -31,6 +31,7 @@ from accessmetrics.models import Cell  # noqa: E402  # after the guards
 from accessmetrics.routing import R5Router  # noqa: E402  # after the guards
 
 MIN_JDK = 21
+SNAP_TOLERANCE_DEG = 0.0001
 LAT = 42.7
 LON = 23.3
 METRES_PER_DEG_LAT = 111320.0
@@ -309,3 +310,11 @@ def test_link_to_a_deleted_input_is_replaced(tmp_path):
     shutil.rmtree(gone)
     later = build_router(tmp_path / 'later', later=True)
     assert abs(minutes_o_to_d(later, (7, 0)) - EXPECTED_LATER) <= 1
+
+
+def test_snapped_lonlat_keeps_indices(router):
+    """O and D sit on the street, X has no street and is NaN."""
+    found = router.snapped_lonlat()
+    assert found.shape == (3, 2)
+    assert np.isnan(found[2]).all()
+    assert found[0, 1] == pytest.approx(LAT, abs=SNAP_TOLERANCE_DEG)

@@ -15,8 +15,15 @@ from accessmetrics.stop import AccessibilityStop
 from accessmetrics.unsnapped import check_unsnapped
 
 
-def _timing(network: float, progress: Progress) -> dict:
-    return {'network_build_sec': network, 'batches_sec': progress.elapsed()}
+def _measured(router, timing: tuple) -> dict:
+    network, progress = timing
+    return {
+        'timing': {
+            'network_build_sec': network,
+            'batches_sec': progress.elapsed(),
+        },
+        'snapped_lonlat': router.snapped_lonlat(),
+    }
 
 
 def _route(
@@ -48,7 +55,7 @@ def _route(
         n_cells=len(run.city.cells),
         batch_size=batch_size,
     )
-    return matrices, unsnapped, _timing(network, progress)
+    return matrices, unsnapped, _measured(router, (network, progress))
 
 
 def _outputs(
@@ -57,7 +64,7 @@ def _outputs(
     batch_size: int,
     router_factory: RouterFactory,
 ) -> dict:
-    matrices, unsnapped, timing = _route(
+    matrices, unsnapped, measured = _route(
         run,
         batch_size=batch_size,
         router_factory=router_factory,
@@ -68,7 +75,7 @@ def _outputs(
         'metrics_rows': tables,
         'matrices': matrices,
         'summary': summary,
-        'manifest': build_manifest(run, unsnapped, timing),
+        'manifest': build_manifest(run, unsnapped, measured),
     }
 
 

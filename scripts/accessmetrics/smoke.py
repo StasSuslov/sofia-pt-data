@@ -10,6 +10,7 @@ from accessmetrics.constants import CORE_COUNT
 from accessmetrics.prepare import load_run, locate
 from accessmetrics.probe import Probe, build_router, seconds
 from accessmetrics.runmodels import RouterFactory, Run
+from accessmetrics.snapmoves import snap_moves
 from accessmetrics.unsnapped import domain_shares
 
 SECONDS_PER_HOUR = 3600
@@ -50,6 +51,7 @@ def _report(run: Run, router, network: float) -> dict:
             'population': sum(cell.pop for cell in run.city.cells),
         },
         'unsnapped': shares,
+        'snap_moves': snap_moves(run.city, router.snapped_lonlat()),
         'dropped_files': run.dropped,
         'dropped_stops': run.dropped_stops,
         'cpu_count': os.cpu_count() or 1,

@@ -1,16 +1,14 @@
 """Provenance of a run: parameters, tool versions, inputs, cells."""
 
 import hashlib
-import os
-import subprocess  # noqa: S404  # fixed argument list, no shell
-import sys
-from importlib.metadata import version
-from pathlib import Path
 
-from accessmetrics import constants
+from accessmetrics import constants, jvm
 from accessmetrics.models import Cell, InputRecord
 from accessmetrics.runmodels import Run
 from accessmetrics.sidecar import file_sha256
+from accessmetrics.snapmoves import snap_moves
+from accessmetrics.toolversions import code_state, versions
+from accessmetrics.unsnapped import domain_shares
 
 SCHEMA_VERSION = 1
 PARAMETER_NAMES = (
@@ -44,31 +42,6 @@ def method_params() -> dict:
     }
 
 
-def _java_version() -> str:
-    home = os.environ.get('JAVA_HOME')
-    command = str(Path(home) / 'bin' / 'java') if home else 'java'
-    try:
-        shown = subprocess.run(  # noqa: S603  # fixed command
-            [command, '-version'],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-    except OSError:
-        return 'unknown'
-    return (shown.stderr or shown.stdout).splitlines()[0]
-
-
-def versions() -> dict:
-    """Return the tool versions that decide a travel time."""
-    classpath = sys.modules.get('r5py.util.classpath')
-    return {
-        'r5py': version('r5py'),
-        'r5_jar': getattr(classpath, 'R5_JAR_URL', None),
-        'java': _java_version(),
-    }
-
-
 def _input_entry(record: InputRecord) -> dict:
     return {
         'path': str(record.path),
@@ -84,29 +57,30 @@ def _cells_entry(cells: list[Cell], unsnapped: set[int], skipped: int) -> dict:
         'count': len(cells),
         'population': sum(cell.pop for cell in cells),
         'skipped_empty': skipped,
-        'unsnapped': {
-            'count': len(unsnapped),
-            'population': sum(cells[index].pop for index in unsnapped),
-        },
+        'unsnapped': domain_shares(cells, unsnapped),
     }
 
 
 def build_fingerprint(run: Run, batch_size: int) -> dict:
     """Return what the batches of this run are computed from."""
-    keys = '\n'.join(cell.key for cell in run.city.cells)
+    shown = '\n'.join(
+        f'{cell.key},{cell.lon!r},{cell.lat!r},{cell.pop}'
+        for cell in run.city.cells
+    )
     return {
         'inputs': {kind: rec.sha256 for kind, rec in run.found.records.items()},
         'gtfs_sha256': file_sha256(run.found.gtfs),
         'service_day': run.found.day.day.isoformat(),
         'params': method_params(),
         'n_cells': len(run.city.cells),
-        'cells_sha256': hashlib.sha256(keys.encode()).hexdigest(),
+        'cells_sha256': hashlib.sha256(shown.encode()).hexdigest(),
         'batch_size': batch_size,
         'versions': versions(),
+        'code': code_state(),
     }
 
 
-def build_manifest(run: Run, unsnapped: set[int], timing: dict) -> dict:
+def build_manifest(run: Run, unsnapped: set[int], measured: dict) -> dict:
     """Return the manifest of a finished run."""
     found = run.found
     return {
@@ -117,6 +91,7 @@ def build_manifest(run: Run, unsnapped: set[int], timing: dict) -> dict:
         'gtfs': {
             'path': str(found.gtfs),
             'sha256': file_sha256(found.gtfs),
+            **found.gtfs_source,
             'service_day': found.day.day.isoformat(),
             'departures': found.day.departures,
             'dropped_files': run.dropped,
@@ -124,10 +99,13 @@ def build_manifest(run: Run, unsnapped: set[int], timing: dict) -> dict:
         },
         'params': method_params(),
         'versions': versions(),
+        'code': code_state(),
+        'engine_limits_m': jvm.engine_limits_m(),
         'cells': _cells_entry(
             run.city.cells,
             unsnapped,
             run.city.skipped_empty,
         ),
-        'timing': timing,
+        'snap_moves': snap_moves(run.city, measured['snapped_lonlat']),
+        'timing': measured['timing'],
     }
