@@ -91,7 +91,9 @@ question and names its data and its limits:
   24 administrative districts, CC BY. OpenStreetMap does not have them. Its
   Sofia boundaries jump from the municipality as one polygon straight to
   neighbourhoods, with nothing at the district level in between. I need the
-  boundaries for the accessibility analysis, which is not written yet.
+  boundaries for the accessibility analysis. Its method is fixed in
+  METHODOLOGY.md ("Accessibility by scheduled public transport"); no result
+  exists yet.
 
 I enter nothing by hand, and I assume nothing about the network that a feed
 has not confirmed.

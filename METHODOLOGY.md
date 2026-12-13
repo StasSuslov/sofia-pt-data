@@ -72,6 +72,14 @@ second city without a rewrite.
   24 administrative districts, CC BY. OpenStreetMap carries no Sofia
   districts, only the municipality as a single polygon and, below it,
   neighbourhoods.
+- **Residents per address**, 2011 census, published by Sofiaplan and listed on
+  the same portal as `population-data`. The page states no licence, so the
+  portal's default applies, CC BY 4.0. Used for accessibility only.
+- **Street network** from OpenStreetMap, the Bulgaria extract by Geofabrik,
+  ODbL 1.0. Used for accessibility only.
+- **Urban centre boundary** from Eurostat's GISCO, the 2011 high-density
+  clusters (`HDENS_CLST_2011`), for non-commercial use with acknowledgement.
+  Used for accessibility only.
 
 I enter nothing by hand, and I assume no schedule or network fact that a
 feed has not confirmed.
@@ -453,6 +461,137 @@ site cannot list a directory.
 - I publish the raw daily observations next to the median, so the real
   day-to-day variability stays visible.
 
+## Accessibility by scheduled public transport
+
+No result exists yet. This section went out first, and the run that follows it
+has to match it.
+
+The question: how many residents can you reach from your home by public
+transport and on foot within 30 and 45 minutes on a weekday morning, and how
+does that compare with how many live nearby?
+
+I follow the method of the European Commission's regional policy department:
+Poelman H., Dijkstra L., Ackermans L. (2020), *How many people can you reach
+by public transport, bicycle or on foot in European cities? Measuring urban
+accessibility for low-carbon modes*, Working Paper WP 01/2020,
+[doi:10.2776/021137](https://doi.org/10.2776/021137). They computed it for 42
+cities. Sofia is not among them.
+
+**Measures.** For every origin:
+
+- *Accessibility* is the number of residents you can reach within 30 or 45
+  minutes.
+- *Proximity* is the number of residents living within a straight-line
+  distance of the origin that 15 km/h covers in the same time: 7.5 km for 30
+  minutes, 11.25 km for 45. The distance runs from the edge of the origin's
+  hexagon, and the hexagon's own residents count.
+- *Performance* is accessibility divided by proximity, times 100. I do not
+  cap it at 100.
+
+**Origins and destinations.** I group residential addresses into a grid of
+hexagons, 250 m from side to side. Each hexagon is represented by the
+population-weighted centre of its addresses. A hexagon without residents is
+left out. Every hexagon is both an origin and a destination, and the trip to
+itself takes zero minutes.
+
+**Population.** Resident counts per address come from the 2011 census,
+published by Sofiaplan. An address whose count is missing adds nobody.
+
+**Two areas.** I report the whole municipality (the union of its 24 districts)
+and the urban centre on its own. The urban centre is Sofia's cluster in
+Eurostat's GISCO layer of high-density clusters, built on the 2011 population
+grid; of all clusters I take the one that overlaps the municipality the most.
+Within an area, origins, destinations and proximity are all limited to that
+area. The urban centre figure is the one to hold against the 42 cities.
+
+**Day.** From the newest GTFS Static snapshot I take the weekday with the most
+scheduled departures among the first 28 days of the feed's validity, and the
+earliest one on a tie. A departure is a row of `stop_times.txt` for a trip
+running that day. The rule is mine: for routing, the working paper says only
+that it set the date case by case. For its separate count of departures per
+stop it does take the busiest day, out of the whole validity period. Sofia's
+feed declares a full year ahead, so that search could land on a day many
+months away, hence the 28 days. On the snapshot of 2026-12-12 the choice
+hardly matters: the rule picks 2026-12-14 with 379,860 departures, and the
+busiest day of the whole year, 2027-03-24, has 379,896.
+
+**Time of day.** Nine departures, every 15 minutes from 07:00 to 09:00 local
+time. The working paper sets the two-hour morning peak and the 15-minute step;
+it does not name the hours, so those are my choice. The travel time of a pair
+is the mean of the nine, and each one counts everything from the moment of
+departure: the walk to the stop, the wait, the rides, the transfers and the
+walk at the end. If even one of the nine departures cannot cover a pair within
+60 minutes, I treat the pair as out of reach.
+
+**Routing.** The R5 engine through r5py, over the GTFS Static snapshot and the
+OpenStreetMap street network. Every mode in the feed counts: buses,
+trolleybuses, trams and the metro. Suburban trains are not in the feed. A trip
+made on foot alone counts where it is faster. Walking speed is 4.788 km/h
+(1.33 m/s), a trip takes at most 60 minutes and 8 rides. R5 lets you board
+only if you reach the stop at least one minute before departure, at the first
+stop and at every transfer. Between two stops you walk along the streets; the
+feed's own `transfers.txt` is not used.
+
+R5 also limits walking by distance, and these limits are fixed in its code: at
+most 2,000 m from the last stop to the destination and 1,000 m between two
+stops. Only the 60 minutes limit the walk to the first stop. At 4.788 km/h,
+2,000 m take 25 minutes, so a trip that ends with a longer walk is missing
+even where it would fit into 45 minutes. The working paper used one walking
+limit of 5,000 m.
+
+R5 moves each hexagon's point to the nearest street within 1,600 m and does
+not count that distance. The manifest gives the longest move and the share of
+residents in hexagons moved by more than 100 m.
+
+R5 refuses a stop without a name. GTFS allows that for generic nodes and
+boarding areas inside stations, and Sofia's feed leaves them unnamed. R5
+therefore reads a copy of the feed without those entries and without
+`pathways.txt`, which refers to them. The timetable and the stops you board at
+stay as published. The manifest says how many entries were left out.
+
+R5 returns whole minutes and drops the seconds, so a trip of 30 minutes and 59
+seconds comes back as 30. Left alone, that would let trips over the limit into
+the count. I add the half minute that is lost on average to the mean of the
+nine before comparing it with the threshold. For the percentiles below, which
+are single readings, I count a trip as within 30 minutes only when R5 reports
+29 or less, and as within 45 only at 44 or less.
+
+**Hexagons R5 cannot connect.** If R5 finds no street within 1,600 m of a
+hexagon's point, I do not look for another point. The hexagon stays in
+proximity, because people live there, but it has no accessibility of its own,
+nobody reaches it, and it leaves the city average. The run stops if such
+hexagons hold more than 1% of the residents of either area, and otherwise the
+result names their number.
+
+**City figure.** The average over origins, weighted by their residents. The
+working paper's wording allows two readings for performance: the mean of the
+ratios, or the ratio of the means. I use the first as the main figure and
+publish the second next to it.
+
+**Spread.** A mean of nine departures hides how much depends on when you leave
+the house. So I also run every minute from 07:00 to 08:59 and report
+accessibility at the 25th, 50th and 75th percentile of travel time. These are
+additions of mine and are not comparable with the 42 cities.
+
+**Where this differs from the working paper.**
+
+| | Working paper | Here |
+|---|---|---|
+| Engine | OpenTripPlanner | R5 |
+| Units | inhabited Urban Atlas blocks | 250 m hexagons |
+| Timetables | 2018 | the snapshot named with the result |
+| Peak hours | not named | 07:00 to 09:00 |
+| Day | set case by case | busiest weekday of the feed's first 28 days |
+| Walking limits | 5,000 m | 2,000 m after the last stop, 1,000 m between stops |
+| Trains | rail timetables added where a city's feed lacked them | none |
+
+The two can be compared as methods. A gap of a few points between Sofia and
+another city may come from any row of this table, among other things.
+
+Every run writes a manifest with the SHA-256, source address, licence and date
+of each input, the GTFS snapshot included, the chosen day, all parameters, the
+engine's fixed limits, the versions and the commit of the code.
+
 ## Integrity and provenance
 
 Each day's archive file ships with a manifest (`scripts/generate_manifest.py`)
@@ -701,6 +840,26 @@ I would rather name these myself than leave you to find them:
   October period clear the 15-slot gate, the rest carry no baseline and can never be marked, so an unmarked
   segment may mean "not slower than usual" or "not enough observations to
   say".
+- Accessibility describes the timetable, not the service as it ran. A late or
+  cancelled bus does not show in it.
+- Its population figures are from the 2011 census. Neighbourhoods built since
+  then are undercounted, and 21,273 of the 90,897 address records carry no
+  count at all; the source does not say why. I found no newer counts per
+  building under an open licence.
+- It covers one weekday and the morning peak only, and its only destinations
+  are other residents: not jobs, schools or hospitals.
+- Suburban trains are missing, because the city's feed does not carry them.
+  Areas with a train stop may come out worse than they are.
+- The engine drops trips that end with a walk of more than 2,000 m from the
+  last stop, which lowers the 45-minute figure where stops are far apart.
+- Walking follows OpenStreetMap as of the download date and ignores slopes. It
+  also ignores the stairs and passages of metro stations, so a metro trip
+  comes out somewhat faster than it is.
+- At the edge of the urban centre, a hexagon belongs inside or outside as a
+  whole by its centre point, while proximity counts address by address.
+- The urban centre boundary comes from Eurostat under terms that allow
+  non-commercial use with acknowledgement: "Data source population grid
+  information: Eurostat, EFGS."
 
 ## Versioning
 
