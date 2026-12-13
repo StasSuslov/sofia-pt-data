@@ -31,7 +31,7 @@ jobs:
       # leave the R5 assumptions unchecked behind a green job.
       - run: |
           set -o pipefail
-          python3 -m pytest -v scripts/test_accessibility*.py | tee pytest.log
+          python3 -m pytest -v -rs scripts/test_accessibility*.py | tee pytest.log
           ! grep -q SKIPPED pytest.log
 
   lint:

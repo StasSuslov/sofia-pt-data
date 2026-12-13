@@ -10,6 +10,7 @@ never recomputed or softened with pytest.approx.
 """
 
 import json
+import operator
 import sys
 from pathlib import Path
 from types import MappingProxyType
@@ -359,6 +360,44 @@ def test_accessibility_without_metric_crs(cities_dir):
 def test_accessibility_source_without_file_name(cities_dir):
     """The archive names its files after file_name."""
     _assert_rejected(cities_dir, _drop_street_network_file_name)
+
+
+_block = operator.itemgetter('accessibility')
+
+
+def _drop_urban_centre_key(profile: dict) -> None:
+    _block(profile).pop('urban_centre')
+
+
+def _drop_count_field(profile: dict) -> None:
+    _block(profile)['population'].pop('count_field')
+
+
+def _urban_centre_without_licence(profile: dict) -> None:
+    _block(profile)['urban_centre'].pop('licence')
+
+
+def _source_is_a_string(profile: dict) -> None:
+    _block(profile)['municipality'] = 'regions.zip'
+
+
+def _block_is_a_list(profile: dict) -> None:
+    profile['accessibility'] = []
+
+
+@pytest.mark.parametrize(
+    'mutate',
+    [
+        _drop_urban_centre_key,
+        _drop_count_field,
+        _urban_centre_without_licence,
+        _source_is_a_string,
+        _block_is_a_list,
+    ],
+)
+def test_accessibility_slips_are_profile_errors(cities_dir, mutate):
+    """A missing key, a bare string or a list is a CityProfileError."""
+    _assert_rejected(cities_dir, mutate)
 
 
 def test_require_accessibility_without_block():

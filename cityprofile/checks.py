@@ -10,6 +10,7 @@ from cityprofile.schema import (
 )
 
 SOURCE_KEYS = ('url', 'file_name', 'licence')
+URBAN_CENTRE = 'urban_centre'
 BBOX_EDGES = ('lat_min', 'lat_max', 'lon_min', 'lon_max')
 
 
@@ -64,6 +65,10 @@ def _check_auth(path: Path, profile: dict) -> None:
 
 
 def _check_source(path: Path, name: str, source: dict, keys: tuple) -> None:
+    if not isinstance(source, dict):
+        raise CityProfileError(
+            f'{path} accessibility source {name!r} is not an object',
+        )
     for key in keys:
         if not source.get(key):
             raise CityProfileError(
@@ -72,13 +77,19 @@ def _check_source(path: Path, name: str, source: dict, keys: tuple) -> None:
 
 
 def _check_accessibility(path: Path, block: dict) -> None:
+    if not isinstance(block, dict):
+        raise CityProfileError(f'{path} accessibility is not an object')
     if not block.get('metric_crs'):
         raise CityProfileError(f"{path} accessibility has no 'metric_crs'")
     for name in ('population', 'municipality', 'street_network'):
-        _check_source(path, name, block.get(name) or {}, SOURCE_KEYS)
+        _check_source(path, name, block.get(name, {}), SOURCE_KEYS)
     _check_source(path, 'population', block['population'], ('count_field',))
-    if block.get('urban_centre') is not None:  # null: no usable source
-        _check_source(path, 'urban_centre', block['urban_centre'], SOURCE_KEYS)
+    if URBAN_CENTRE not in block:  # null says there is none, absent is a slip
+        raise CityProfileError(
+            f'{path} accessibility has no {URBAN_CENTRE!r} key (null for none)',
+        )
+    if block[URBAN_CENTRE] is not None:
+        _check_source(path, URBAN_CENTRE, block[URBAN_CENTRE], SOURCE_KEYS)
 
 
 def validate_profile(path: Path, profile: dict, slug: str) -> None:
