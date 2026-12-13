@@ -108,6 +108,8 @@ def test_cell_point_is_population_weighted():
 
     assert cell.x == pytest.approx(CENTRE_X + OFFSET_M / 2)
     assert cell.y == pytest.approx(CENTRE_Y)
+    # csv writes floats by repr, and numpy's repr is "np.float64(...)"
+    assert 'np.' not in repr(cell.x) + repr(cell.y)
 
 
 def test_cell_population_is_sum():

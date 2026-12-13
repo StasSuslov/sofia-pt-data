@@ -12,7 +12,11 @@ sys.path.insert(0, str(REPO_ROOT))
 
 np = pytest.importorskip('numpy')
 
-from accessmetrics.constants import THRESHOLDS_MIN, UNREACHABLE  # noqa: E402  # after the importorskip guard
+from accessmetrics.constants import (  # noqa: E402  # after the importorskip guard
+    MAX_TIME_MIN,
+    THRESHOLDS_MIN,
+    UNREACHABLE,
+)
 from accessmetrics.metrics import (  # noqa: E402  # after the importorskip guard
     accessible_population,
     city_summary,
@@ -78,7 +82,8 @@ def test_stored_minutes_preserve_reachability():
     )
     stored = core_minutes(runs.astype(float))
     for threshold in THRESHOLDS_MIN:
-        reach = runs.mean(axis=0) + HALF_MINUTE <= threshold
+        in_time = (runs < MAX_TIME_MIN).all(axis=0)
+        reach = (runs.mean(axis=0) + HALF_MINUTE <= threshold) & in_time
         assert (reach == (stored <= threshold)).all()
 
 
@@ -90,12 +95,20 @@ def test_stored_percentile_preserves_reachability():
         assert ((whole < threshold) == (stored <= threshold)).all()
 
 
-def test_stored_minutes_refuse_to_wrap():
-    """A finite time that would reach the marker raises, not wraps."""
-    with pytest.raises(ValueError, match='marker'):
-        percentile_minutes(np.array([[float(UNREACHABLE)]]))
-    with pytest.raises(ValueError, match='marker'):
-        core_minutes(np.full((RUNS, 1, 1), float(UNREACHABLE)))
+def test_run_at_the_time_limit_is_unreachable():
+    """One run at the 60 minute limit or past it makes the pair unreachable.
+
+    R5 now and then reports such a run instead of leaving it out.
+    """
+    runs = fill(BASE, 0)
+    runs[0] = MAX_TIME_MIN
+    assert core_minutes(runs)[0, 0] == UNREACHABLE
+    runs[0] = MAX_TIME_MIN - 1
+    assert core_minutes(runs)[0, 0] != UNREACHABLE
+    stored = percentile_minutes(
+        np.array([[MAX_TIME_MIN - 1.0, MAX_TIME_MIN + 1.0]]),
+    )
+    assert stored.tolist() == [[MAX_TIME_MIN, UNREACHABLE]]
 
 
 def test_percentile_minutes_nan_is_unreachable():

@@ -4,6 +4,7 @@ import numpy as np
 
 from accessmetrics.constants import (
     CORE_MEAN_OFFSET_MIN,
+    MAX_TIME_MIN,
     PERCENTILE_OFFSET_MIN,
     PROXIMITY_SPEED_KMH,
     UNREACHABLE,
@@ -25,14 +26,23 @@ def _stored(minutes: np.ndarray) -> np.ndarray:
 
 
 def core_minutes(runs: np.ndarray) -> np.ndarray:
-    """Return ceil(mean + offset), UNREACHABLE if any run is NaN."""
+    """Return ceil(mean + offset), UNREACHABLE if any run is NaN or too long."""
     # a NaN mean stays NaN without a warning, unlike np.nanmean
-    return _stored(np.ceil(runs.mean(axis=0) + CORE_MEAN_OFFSET_MIN))
+    # R5 now and then reports a run past max_time instead of leaving it out
+    return _stored(
+        np.ceil(
+            np.where(runs >= MAX_TIME_MIN, np.nan, runs).mean(axis=0)
+            + CORE_MEAN_OFFSET_MIN,
+        ),
+    )
 
 
 def percentile_minutes(percentiles: np.ndarray) -> np.ndarray:
     """Return floor(value) + offset as uint8, NaN as UNREACHABLE."""
-    return _stored(np.floor(percentiles) + PERCENTILE_OFFSET_MIN)
+    return _stored(
+        np.floor(np.where(percentiles >= MAX_TIME_MIN, np.nan, percentiles))
+        + PERCENTILE_OFFSET_MIN,
+    )
 
 
 def proximity_radius_m(threshold_min: int) -> float:

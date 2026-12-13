@@ -35,8 +35,8 @@ def weighted_point(members: list[Building]) -> tuple[float, float]:
     """Return the population-weighted mean of the building points."""
     total = sum(building.pop for building in members)
     return (
-        sum(building.x * building.pop for building in members) / total,
-        sum(building.y * building.pop for building in members) / total,
+        float(sum(building.x * building.pop for building in members) / total),
+        float(sum(building.y * building.pop for building in members) / total),
     )
 
 
