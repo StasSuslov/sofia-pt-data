@@ -16,8 +16,10 @@ from accessmetrics.constants import (
     CORE_STEP_MIN,
 )
 from accessmetrics.models import ServiceDay
+from accessmetrics.stop import AccessibilityStop
 
 FEED_DATE_FORMAT = '%Y%m%d'
+ADDED = '1'  # exception_type: service added
 LAST_WEEKDAY = 4  # Friday, with Monday as 0
 
 
@@ -42,7 +44,33 @@ def _feed_start(gtfs_zip: Path) -> dt.date:
     return dt.datetime.strptime(start_text, FEED_DATE_FORMAT).date()  # noqa: DTZ007
 
 
+def _require_added_only(gtfs_zip: Path) -> None:
+    """Refuse a feed whose calendar the shared loader would misread.
+
+    It reads exception_type 1 of calendar_dates.txt only, which is the whole
+    calendar just when calendar.txt is empty and nothing removes a service.
+    """
+    with zipfile.ZipFile(gtfs_zip) as feed:
+        if 'calendar.txt' in feed.namelist() and any(
+            iter_csv_rows(feed, 'calendar.txt', CSV_ENCODING),
+        ):
+            raise AccessibilityStop(
+                f'{gtfs_zip.name} has weekly rules in calendar.txt, '
+                'which this method does not read',
+            )
+        found = {
+            row['exception_type']
+            for row in iter_csv_rows(feed, 'calendar_dates.txt', CSV_ENCODING)
+        }
+    if found - {ADDED}:
+        raise AccessibilityStop(
+            f'{gtfs_zip.name} has calendar_dates.txt exception_type '
+            f'{sorted(found - {ADDED})}, which this method does not read',
+        )
+
+
 def _weekday_totals(gtfs_zip: Path, start: dt.date) -> list[ServiceDay]:
+    _require_added_only(gtfs_zip)
     services_by_date = load_schedule_calendar(gtfs_zip)[0]
     per_service = _service_departures(gtfs_zip)
     window = [

@@ -17,6 +17,8 @@ HEX_FLAT_TO_FLAT_M = 250.0
 UNSNAPPED_POPULATION_LIMIT = 0.01
 UNREACHABLE = 255
 CANDIDATE_WINDOW_DAYS = 28
+# a cell point that R5 moved further than this to reach a street is reported
+SNAP_MOVE_REPORT_M = 100
 # R5 returns whole minutes with the seconds cut off: a mean of x covers true
 # times up to x + 1, so the stored value counts the mid-point of that minute
 CORE_MEAN_OFFSET_MIN = 0.5
@@ -32,7 +34,8 @@ DOWNLOAD_CHUNK_BYTES = 1048576
 DEFAULT_BATCH_SIZE = 100
 # members of the GTFS zip that R5 cannot read; left out of a copy only
 GTFS_DROP_FILES: tuple[str, ...] = ('pathways.txt',)
-# stops.txt rows of these location types go too: entrances and path nodes may
-# have no stop_name, which R5 refuses, and only pathways.txt refers to them
+# stops.txt rows of these location types go too: generic nodes (3) and boarding
+# areas (4) may have no stop_name, which R5 refuses, and only pathways.txt
+# refers to them; entrances (2) need a name and stay
 GTFS_DROP_LOCATION_TYPES: tuple[str, ...] = ('3', '4')
 STOP_EXIT_CODE = 3

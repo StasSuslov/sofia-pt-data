@@ -8,6 +8,7 @@ from accessmetrics.boundaries import read_municipality, read_urban_centre
 from accessmetrics.models import Building, Cell, InputRecord
 from accessmetrics.population import build_cells, read_buildings, transformers
 from accessmetrics.runmodels import City
+from accessmetrics.stop import AccessibilityStop
 from config import load_city_for_path
 
 
@@ -37,12 +38,17 @@ def _cells(
     urban_centre: BaseGeometry | None,
 ) -> list[Cell]:
     _, to_wgs84 = transformers(metric_crs=metric_crs)
-    return build_cells(
+    cells = build_cells(
         buildings,
         municipality=municipality,
         urban_centre=urban_centre,
         to_wgs84=to_wgs84,
     )
+    if urban_centre is not None and not any(
+        cell.in_urban_centre for cell in cells
+    ):
+        raise AccessibilityStop('the urban centre polygon contains no cells')
+    return cells
 
 
 def read_city(data_dir: Path, records: dict[str, InputRecord]) -> City:
@@ -61,4 +67,5 @@ def read_city(data_dir: Path, records: dict[str, InputRecord]) -> City:
         municipality,
         urban_centre,
         census.skipped_empty,
+        crs,
     )

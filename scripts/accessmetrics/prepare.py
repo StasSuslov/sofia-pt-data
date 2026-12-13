@@ -18,10 +18,21 @@ REQUIRED_KINDS = ('population', 'municipality', 'street_network')
 def _records(data_dir: Path) -> dict[str, InputRecord]:
     sources = require_accessibility(load_city_for_path(data_dir))
     inputs = data_dir / 'accessibility' / 'inputs'
+    # a null source is a city without one, a missing archive is an error
     return {
         kind: latest_input(inputs / kind)
         for kind in SOURCE_KINDS
-        if kind in REQUIRED_KINDS or kind in sources
+        if kind in REQUIRED_KINDS or sources.get(kind) is not None
+    }
+
+
+def _gtfs_source(data_dir: Path, gtfs: Path) -> dict:
+    """Return where the static feed came from, by the city profile."""
+    city = load_city_for_path(data_dir)
+    return {
+        'url': city['feeds']['static'],
+        'licence': city['attribution']['feed_licences']['static'],
+        'date': snapshot_date(gtfs),
     }
 
 
@@ -35,7 +46,14 @@ def locate(data_dir: Path, explicit_gtfs: Path | None) -> Located:
     day = pick_service_day(gtfs)
     out_dir = data_dir / 'accessibility' / _run_name(gtfs, day)
     work_dir = out_dir.with_name(f'{out_dir.name}.work')
-    return Located(_records(data_dir), gtfs, day, out_dir, work_dir)
+    return Located(
+        _records(data_dir),
+        gtfs,
+        day,
+        out_dir,
+        work_dir,
+        _gtfs_source(data_dir, gtfs),
+    )
 
 
 def load_run(data_dir: Path, found: Located) -> Run:

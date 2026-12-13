@@ -7,7 +7,8 @@ from accessmetrics.stop import AccessibilityStop
 SHARE = 'share'
 
 
-def _domain_cells(cells: list[Cell]) -> dict[str, list[int]]:
+def domain_cells(cells: list[Cell]) -> dict[str, list[int]]:
+    """Return the cell indices of each domain: municipality, urban centre."""
     centre = [index for index, cell in enumerate(cells) if cell.in_urban_centre]
     domains = {'municipality': list(range(len(cells)))}
     if centre:
@@ -29,7 +30,7 @@ def domain_shares(cells: list[Cell], unsnapped: set[int]) -> dict[str, dict]:
     """Return per domain the unsnapped count, population and share."""
     shares = {
         name: _share(cells, indices, unsnapped)
-        for name, indices in _domain_cells(cells).items()
+        for name, indices in domain_cells(cells).items()
     }
     for name, found in shares.items():
         if found[SHARE] is None:
