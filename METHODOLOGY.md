@@ -896,6 +896,21 @@ neither did a figure.
 - On 13 November the archive has no positions for 186 seconds, from 09:22:46 to
   09:25:52 UTC. A trip that passed a stop of its stretch in that gap drops out.
 
+**Added after a review of the report, 24 December 2026.** Three more points. No
+rule changed, and neither did a figure.
+
+- The feed sets `timepoint` to 0 on every row of `stop_times.txt`, in all 30
+  November snapshots. In GTFS that marks the times as approximate, and they may
+  be interpolated between other stops. I compare vehicles with the times as
+  published.
+- The 96% of whole-minute times above includes the metro. For trams,
+  trolleybuses and buses all stop times are whole minutes, in all 30 November
+  snapshots.
+- I reran 18 November and took the closest point of the route where a position
+  fits several places. The gaps went from -0.98 to -1.00 km/h for trams, from
+  -1.72 to -1.71 for trolleybuses, and stayed at -1.82 for buses. The published
+  figures keep the rule above.
+
 ## Integrity and provenance
 
 Each day's archive file ships with a manifest (`scripts/generate_manifest.py`)

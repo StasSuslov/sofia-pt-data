@@ -1,4 +1,4 @@
-# Sofia's trams, trolleybuses and buses all ran slower than their timetable in November
+# Sofia's trams, trolleybuses and buses all ran slower than their timetable on November weekdays
 
 *Published 2026-12-24. Data: the 21 weekdays from 2026-11-02 to 2026-11-30,
 291,508 trips followed from their second stop to their next-to-last one.*
@@ -11,7 +11,8 @@ Trams made 14.96 km/h against 15.92 in the timetable (6.0% slower),
 trolleybuses 15.40 against 17.01 (9.5%), buses 19.84 against 21.55 (7.9%). At
 those speeds a 5 km ride takes 1.2 minutes longer than planned by tram or bus,
 and 1.8 minutes longer by trolleybus. In the evening rush the gap for buses
-and trolleybuses is about twice the midday one. For trams it hardly moves.
+and trolleybuses is about twice the midday one. For trams it grows by 0.15
+km/h.
 
 ![Scheduled and observed commercial speed by mode, November 2026](figures/2026-12-24-commercial-speed.svg)
 
@@ -22,9 +23,9 @@ and the wait at the terminal left out.
 
 I published [the
 method](../METHODOLOGY.md#commercial-speed-by-mode-scheduled-and-observed)
-before I computed any of these speeds. After the run I added a dated note on
-three details it had left out; no rule and no figure changed. These limits
-come first because they decide how far you can take the numbers.
+before I computed any of these speeds. After the run I added dated notes on
+details it had left out; no rule and no figure changed. These limits come
+first because they decide how far you can take the numbers.
 
 - **Each mode has its own streets.** Trams, trolleybuses and buses run on
   different ones, with different stop spacing, and the feeds do not say where
@@ -33,8 +34,13 @@ come first because they decide how far you can take the numbers.
 - **This is speed. Punctuality is a separate question.** A tram that leaves
   ten minutes behind and keeps its running time shows no gap here.
 - **The gap does not name its cause.** Streets can be too slow for the
-  timetable, or the timetable too tight for the streets. This data shows the
-  distance between the two and does not say which one should move.
+  timetable, boarding can take longer than planned, or the timetable can be
+  too tight for both. This data shows the size of the gap and does not say
+  which of these made it.
+- **The timetable calls its own stop times approximate.** The feed sets
+  `timepoint` to 0 at every stop, which in GTFS means the time is approximate
+  and may be interpolated between other stops. I compare vehicles with the
+  times as published.
 - **The ends of each line are missing.** The archive rarely times the last
   stop, and a vehicle waiting at the first one can look like a slow one. I
   measure from the second stop to the next-to-last, so do not set these speeds
@@ -43,16 +49,20 @@ come first because they decide how far you can take the numbers.
   for each stop of the stretch: 95.6% of scheduled tram trips, 87.3% of
   trolleybus trips, 92.2% of bus trips. The archive cannot tell a cancelled
   trip from one whose tracker was off. The trips I kept are planned at almost
-  the same speed as all scheduled trips, as the first table shows.
+  the same speed as all scheduled trips, as the first table shows. That does
+  not tell you how the missing trips ran.
+- **The mode is that of the route.** A bus that replaces a tram under the
+  tram's trip number counts as a tram.
 - **Stops and driving are one number.** The timetable gives one time per stop,
   so I cannot separate boarding from traffic. A driver who waits at a stop to
   get back on schedule lowers the observed speed.
 - **Times are approximate.** Positions arrive every 45 seconds and I
-  interpolate between them. Most timetable times are whole minutes. I expect
-  the rounding to cancel out over thousands of trips, but do not judge a
-  single trip by this. Where a position fits several places on a route, my
-  rule for choosing one puts the vehicle some metres back, and I have not
-  measured what that does to the speeds.
+  interpolate between them. The timetable times of all three modes are whole
+  minutes. I expect the rounding to cancel out over thousands of trips, but do
+  not judge a single trip by this. Where a position fits several places on a
+  route, my rule for choosing one puts the vehicle back by a median of 10 m
+  for trams and about 40 m for trolleybuses and buses (18 November). Taking
+  the closest point instead moved the gaps of that day by at most 0.02 km/h.
 - **One month, weekdays only, no metro.** The metro is in the timetable but
   not in the vehicle positions.
 
@@ -83,7 +93,9 @@ trips weigh more in it.
 Two dates stand out. On 2 November, the last day of the school autumn break,
 trolleybuses and buses came closest to their timetable. On 30 November trams
 and buses fell furthest behind it, and trolleybuses came within a hundredth of
-their worst day. I do not know what happened on the 30th.
+their worst day. I do not know what happened on the 30th. The archive also
+followed fewer trips that day: 89.9% of the scheduled trams, 83.7% of the
+trolleybuses and 86.7% of the buses.
 
 ## Rush hour
 
@@ -111,21 +123,22 @@ the street buses lose about 1.5 km/h between midday and either rush hour, and
 the whole loss goes into the gap.
 
 The three windows could hold different mixes of lines, which would make that
-column a coincidence. So I compared like with like for one day, 18 November:
+column a coincidence. So I compared like with like on each of the 21 days:
 trips over the same route shape with the same stops, planned time in each rush
-hour against midday. Over all such trips together the difference stays under
-1% for each mode, morning and evening. I made this check after the run, for
-one day, and it is not part of the published method.
+hour against midday. Over all such trips of a day together the difference
+stays under 1% for each mode, morning and evening. Rush-hour trips with no
+midday trip to match drop out, at most 3.5% of a mode's trips in one window. I
+made this check after the run, and it is not part of the published method.
 
-Trams lose about the same in all three windows. Their own track may be part of the
-reason, but the feeds do not mark it, so I cannot test that here.
+Trams lose about the same in all three windows. Their own track may be part of
+the reason, but the feeds do not mark it, so I cannot test that here.
 
 ## What I am claiming, and what I am not
 
 In November 2026, on weekdays, Sofia's trams, trolleybuses and buses took
 longer between their second and next-to-last stops than the timetable allows.
 For buses and trolleybuses the gap grows at rush hour, when the timetable
-allows almost no extra time.
+allows almost no more time than at midday.
 
 I am not claiming that anyone is at fault, that one mode is better run than
 another, or that the timetable should change.
@@ -141,11 +154,13 @@ python3 scripts/commercial_speed.py data/sofia \
     --start 2026-11-02 --end 2026-11-30
 ```
 
-It does not print the 18 November comparison. To repeat that one, take the
-trips in service that day from its static snapshot, group them by `shape_id`
-and stop sequence, and compare the mean planned time over the measured stretch
-in each rush-hour window with the midday mean of the same group, weighting the
-groups by their rush-hour trips.
+The script needs the November day files in `data/sofia/` and the static
+snapshots in `data/sofia/static/`. It does not print the comparison of rush
+hour with midday on the same routes. To repeat that one for a day, take the
+trips in service from its static snapshot, group them by `shape_id` and stop
+sequence, and compare the mean planned time over the measured stretch in each
+rush-hour window with the midday mean of the same group, weighting the groups
+by their rush-hour trips.
 
 - **Method:**
   [METHODOLOGY.md](../METHODOLOGY.md#commercial-speed-by-mode-scheduled-and-observed),
