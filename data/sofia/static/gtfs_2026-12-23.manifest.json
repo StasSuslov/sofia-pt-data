@@ -1,0 +1,13 @@
+{
+  "file": "gtfs_2026-12-23.zip",
+  "source_url": "https://gtfs.sofiatraffic.bg/api/v1/static",
+  "downloaded_at": "2026-12-23T02:05:08.361066+00:00",
+  "zip_sha256": "696486f3874640123f48e23109bd4889077dbfc156d9e5efe1f448804f206589",
+  "content_hash": "4c0edf5e604403e5a419e524d1358e90f5ff6ab79cc101c80894342c283f361d",
+  "size_bytes": 22185787,
+  "member_count": 13,
+  "feed_version": "1.2",
+  "feed_start_date": "20261223",
+  "feed_end_date": "20271223",
+  "feed_publisher_name": "Център за градска мобилност"
+}
