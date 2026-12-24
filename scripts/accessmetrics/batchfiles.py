@@ -34,17 +34,17 @@ def _save_atomic(path: Path, rows: np.ndarray) -> None:
 def write_batch(
     router: 'Router',
     origins: list[int],
-    day: dt.date,
+    start: dt.datetime,
     paths: dict[str, Path],
 ) -> None:
     """Route the origins and write the four files of their batch."""
-    supplement = router.supplement_rows(origins, day)
+    supplement = router.supplement_rows(origins, start)
     for percent in SUPPLEMENT_PERCENTILES:
         _save_atomic(
             paths[f'p{percent}'],
             percentile_minutes(supplement[percent]),
         )
-    _save_atomic(paths['core'], core_minutes(router.core_rows(origins, day)))
+    _save_atomic(paths['core'], core_minutes(router.core_rows(origins, start)))
 
 
 def pending_batches(work_dir: Path, count: int) -> list[int]:

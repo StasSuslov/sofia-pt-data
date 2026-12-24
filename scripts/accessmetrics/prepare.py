@@ -1,9 +1,10 @@
 """What a run reads before routing: inputs, feed, service day, directories."""
 
+import datetime as dt
 from pathlib import Path
 
 from accessmetrics.cityread import read_city
-from accessmetrics.constants import SOURCE_KINDS
+from accessmetrics.constants import CORE_FIRST, SOURCE_KINDS
 from accessmetrics.gtfsfile import r5_copy, resolve_gtfs, snapshot_date
 from accessmetrics.inputs import latest_input
 from accessmetrics.models import InputRecord, ServiceDay
@@ -36,15 +37,23 @@ def _gtfs_source(data_dir: Path, gtfs: Path) -> dict:
     }
 
 
-def _run_name(gtfs: Path, day: ServiceDay) -> str:
-    return '_'.join((snapshot_date(gtfs), day.day.isoformat()))
+def _run_name(gtfs: Path, day: ServiceDay, first: dt.time) -> str:
+    parts = [snapshot_date(gtfs), day.day.isoformat()]
+    # the default window keeps the name it had before there was a choice
+    if first != CORE_FIRST:
+        parts.append(first.strftime('%H%M'))
+    return '_'.join(parts)
 
 
-def locate(data_dir: Path, explicit_gtfs: Path | None) -> Located:
+def locate(
+    data_dir: Path,
+    explicit_gtfs: Path | None,
+    first: dt.time = CORE_FIRST,
+) -> Located:
     """Find the archived inputs, the feed, its service day and the paths."""
     gtfs = resolve_gtfs(data_dir, explicit_gtfs)
     day = pick_service_day(gtfs)
-    out_dir = data_dir / 'accessibility' / _run_name(gtfs, day)
+    out_dir = data_dir / 'accessibility' / _run_name(gtfs, day, first)
     work_dir = out_dir.with_name(f'{out_dir.name}.work')
     return Located(
         _records(data_dir),
@@ -53,6 +62,7 @@ def locate(data_dir: Path, explicit_gtfs: Path | None) -> Located:
         out_dir,
         work_dir,
         _gtfs_source(data_dir, gtfs),
+        first,
     )
 
 

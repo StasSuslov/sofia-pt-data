@@ -1,5 +1,6 @@
 """Provenance of a run: parameters, tool versions, inputs, cells."""
 
+import datetime as dt
 import hashlib
 
 from accessmetrics import constants, jvm
@@ -33,9 +34,10 @@ PARAMETER_NAMES = (
 )
 
 
-def method_params() -> dict:
-    """Return every method constant by name, in JSON types."""
+def method_params(first: dt.time) -> dict:
+    """Return every method constant by name, with the start of this run."""
     found = {name: getattr(constants, name) for name in PARAMETER_NAMES}
+    found['CORE_FIRST'] = first
     return {
         name: entry.isoformat() if hasattr(entry, 'isoformat') else entry
         for name, entry in found.items()
@@ -71,7 +73,7 @@ def build_fingerprint(run: Run, batch_size: int) -> dict:
         'inputs': {kind: rec.sha256 for kind, rec in run.found.records.items()},
         'gtfs_sha256': file_sha256(run.found.gtfs),
         'service_day': run.found.day.day.isoformat(),
-        'params': method_params(),
+        'params': method_params(run.found.first),
         'n_cells': len(run.city.cells),
         'cells_sha256': hashlib.sha256(shown.encode()).hexdigest(),
         'batch_size': batch_size,
@@ -97,7 +99,7 @@ def build_manifest(run: Run, unsnapped: set[int], measured: dict) -> dict:
             'dropped_files': run.dropped,
             'dropped_stops': run.dropped_stops,
         },
-        'params': method_params(),
+        'params': method_params(found.first),
         'versions': versions(),
         'code': code_state(),
         'engine_limits_m': jvm.engine_limits_m(),

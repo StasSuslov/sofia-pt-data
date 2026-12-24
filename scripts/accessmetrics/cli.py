@@ -7,6 +7,7 @@ from pathlib import Path
 
 from accessmetrics import handlers
 from accessmetrics.constants import (
+    CORE_FIRST,
     DEFAULT_BATCH_SIZE,
     SOURCE_KINDS,
     STOP_EXIT_CODE,
@@ -62,6 +63,12 @@ def _parser() -> argparse.ArgumentParser:
         type=int,
         default=DEFAULT_BATCH_SIZE,
         help='origins per batch (default: %(default)s)',
+    )
+    run.add_argument(
+        '--start',
+        type=dt.time.fromisoformat,
+        default=CORE_FIRST,
+        help='first core departure, e.g. 17:00 (default: %(default)s)',
     )
     _command(commands, 'smoke', handlers.smoke_command, with_feed=True)
     return parser

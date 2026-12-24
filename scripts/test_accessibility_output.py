@@ -18,6 +18,7 @@ from accessmetrics import cli
 from accessmetrics.domains import domain_table
 from accessmetrics.output import CELL_HEADER
 from accessmetrics.pipeline import run_city
+from accessmetrics.prepare import locate
 from accessmetrics.runner import AccessibilityStop
 from accessmetrics.smoke import smoke_city
 from synthetic_city import (
@@ -72,7 +73,7 @@ def finished(tmp_path_factory):
     data_dir = make_data_dir(tmp_path_factory.mktemp('city'))
     written = run_city(
         data_dir,
-        gtfs=None,
+        locate(data_dir, None),
         batch_size=BATCH,
         router_factory=table_factory(),
     )
@@ -170,7 +171,7 @@ def test_output_appears_only_complete(finished):
     with pytest.raises(AccessibilityStop, match='already exists'):
         run_city(
             data_dir,
-            gtfs=None,
+            locate(data_dir, None),
             batch_size=BATCH,
             router_factory=table_factory(),
         )
@@ -182,7 +183,7 @@ def test_run_writes_nothing_when_stopped(tmp_path):
     with pytest.raises(AccessibilityStop):
         run_city(
             data_dir,
-            gtfs=None,
+            locate(data_dir, None),
             batch_size=BATCH,
             router_factory=table_factory(unsnapped={0}),
         )

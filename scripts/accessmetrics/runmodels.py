@@ -1,5 +1,6 @@
 """Types that carry a run from reading the inputs to routing."""
 
+import datetime as dt
 from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
@@ -19,6 +20,12 @@ class Located(NamedTuple):
     out_dir: Path
     work_dir: Path
     gtfs_source: dict
+    first: dt.time
+
+    @property
+    def start(self) -> dt.datetime:
+        """First core departure as a naive local time."""
+        return dt.datetime.combine(self.day.day, self.first)
 
 
 class City(NamedTuple):

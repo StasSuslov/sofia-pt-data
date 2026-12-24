@@ -44,7 +44,7 @@ def written(data_dir, monkeypatch):
     monkeypatch.setattr(jvm, '_jpype', lambda: None)
     out_dir = run_city(
         data_dir,
-        gtfs=None,
+        prepare.locate(data_dir, None),
         batch_size=BATCH,
         router_factory=table_factory(moves=MOVED),
     )

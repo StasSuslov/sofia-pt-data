@@ -12,7 +12,6 @@ from speeds.timetable import CSV_ENCODING, load_schedule_calendar
 from accessmetrics.constants import (
     CANDIDATE_WINDOW_DAYS,
     CORE_COUNT,
-    CORE_FIRST,
     CORE_STEP_MIN,
 )
 from accessmetrics.models import ServiceDay
@@ -106,15 +105,9 @@ def pick_service_day(gtfs_zip: Path) -> ServiceDay:
     return best
 
 
-def core_departures(day: dt.date) -> list[dt.datetime]:
-    """Return the nine core departures of the day as naive local times."""
-    first = dt.datetime.combine(day, CORE_FIRST)
+def core_departures(start: dt.datetime) -> list[dt.datetime]:
+    """Return the nine core departures from `start`, a naive local time."""
     return [
-        first + dt.timedelta(minutes=CORE_STEP_MIN * step)
+        start + dt.timedelta(minutes=CORE_STEP_MIN * step)
         for step in range(CORE_COUNT)
     ]
-
-
-def supplement_departure(day: dt.date) -> dt.datetime:
-    """Return the start of the supplement window, the first core minute."""
-    return dt.datetime.combine(day, CORE_FIRST)

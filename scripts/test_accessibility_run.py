@@ -21,7 +21,7 @@ from accessmetrics.gtfsfile import r5_copy
 from accessmetrics.runner import AccessibilityStop, assemble, run_batches
 from synthetic_city import read_json
 
-DAY = dt.date.fromisoformat('2026-12-15')
+START = dt.datetime.fromisoformat('2026-12-15T07:00')
 DROPPED_STOP_COUNT = 3
 CELLS = 5
 BATCH = 2
@@ -44,12 +44,12 @@ class CountingRouter:
         """Start with no batches asked."""
         self.asked = []
 
-    def core_rows(self, origins, day):
+    def core_rows(self, origins, start):
         """Return RUNS runs of TRIP_MINUTES."""
         self.asked.append(list(origins))
         return np.full((RUNS, len(origins), CELLS), TRIP_MINUTES)
 
-    def supplement_rows(self, origins, day):
+    def supplement_rows(self, origins, start):
         """Return TRIP_MINUTES for each percentile."""
         rows = np.full((len(origins), CELLS), TRIP_MINUTES)
         return {25: rows, 50: rows, 75: rows}
@@ -66,7 +66,7 @@ def route(router, work_dir: Path) -> int:
     return run_batches(
         router,
         n_cells=CELLS,
-        day=DAY,
+        start=START,
         work_dir=work_dir,
         batch_size=BATCH,
     )

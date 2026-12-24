@@ -17,7 +17,6 @@ pytest.importorskip('numpy')
 from accessmetrics.service_day import (  # noqa: E402  # after the importorskip guard
     core_departures,
     pick_service_day,
-    supplement_departure,
 )
 
 # A Tuesday: offset 27 is a Monday, offset 28 the Tuesday after it.
@@ -155,16 +154,9 @@ def test_missing_feed_start_date_raises(tmp_path):
 
 def test_core_departures():
     """Nine departures from 07:00 to 09:00, 15 minutes apart."""
-    times = core_departures(START)
+    times = core_departures(dt.datetime.fromisoformat(CORE_FIRST_ISO))
     steps = {later - earlier for earlier, later in itertools.pairwise(times)}
     assert len(times) == CORE_COUNT
     assert times[0] == dt.datetime.fromisoformat(CORE_FIRST_ISO)
     assert times[-1] == dt.datetime.fromisoformat(CORE_LAST_ISO)
     assert steps == {dt.timedelta(minutes=MINUTES)}
-
-
-def test_supplement_starts_with_core():
-    """The supplement window opens at the first core minute."""
-    assert supplement_departure(START) == dt.datetime.fromisoformat(
-        CORE_FIRST_ISO,
-    )

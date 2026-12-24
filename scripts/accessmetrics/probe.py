@@ -6,7 +6,6 @@ from collections.abc import Callable
 
 from accessmetrics.constants import MAX_TIME_MIN
 from accessmetrics.runmodels import RouterFactory, Run
-from accessmetrics.service_day import core_departures
 from accessmetrics.stop import AccessibilityStop
 
 MEDIAN = 50
@@ -29,7 +28,7 @@ class Probe:
         cells = run.city.cells
         lost = router.unsnapped()
         self._router = router
-        self._day = run.found.day.day
+        self._start = run.found.start
         if len(lost) >= len(cells):
             raise AccessibilityStop('every cell is unsnapped')
         self._origin = max(
@@ -41,7 +40,7 @@ class Probe:
         """Run the first core departure, a one-minute window."""
         return self._router.travel_times(
             [self._origin],
-            departure=core_departures(self._day)[0],
+            departure=self._start,
             window=CORE_WINDOW,
             percentiles=[MEDIAN],
             max_time=dt.timedelta(minutes=MAX_TIME_MIN),
@@ -49,7 +48,7 @@ class Probe:
 
     def supplement(self) -> object:
         """Run the whole supplement window."""
-        return self._router.supplement_rows([self._origin], self._day)
+        return self._router.supplement_rows([self._origin], self._start)
 
 
 def build_router(run: Run, router_factory: RouterFactory) -> tuple:

@@ -108,7 +108,7 @@ class TableRouter:
         """Return the true minutes as the median, like R5Router."""
         return {MEDIAN: self.true_minutes[origins]}
 
-    def core_rows(self, origins: list[int], day: dt.date) -> np.ndarray:
+    def core_rows(self, origins: list[int], start: dt.datetime) -> np.ndarray:
         """Return the true minutes once per core departure."""
         if self.crash_at == len(self.calls):
             raise RuntimeError('simulated crash')
@@ -116,7 +116,7 @@ class TableRouter:
         rows = self.true_minutes[origins]
         return np.stack(list(itertools.repeat(rows, RUNS)))
 
-    def supplement_rows(self, origins: list[int], day: dt.date) -> dict:
+    def supplement_rows(self, origins: list[int], start: dt.datetime) -> dict:
         """Return the true minutes plus a delay for each percentile."""
         later = self.true_minutes[origins] + SUPPLEMENT_EXTRA
         return dict.fromkeys(PERCENTILES, later)

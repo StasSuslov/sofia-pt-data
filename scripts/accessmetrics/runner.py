@@ -27,7 +27,7 @@ def run_batches(  # noqa: WPS211  # keyword-only call, one value each
     router: 'Router',
     *,
     n_cells: int,
-    day: dt.date,
+    start: dt.datetime,
     work_dir: Path,
     batch_size: int,
     on_batch: Callable[[int, int], None] | None = None,
@@ -38,7 +38,7 @@ def run_batches(  # noqa: WPS211  # keyword-only call, one value each
     pending = pending_batches(work_dir, count)
     for done, index in enumerate(pending, start=1):
         paths = batch_paths(work_dir, index)
-        write_batch(router, _origins(index, batch_size, n_cells), day, paths)
+        write_batch(router, _origins(index, batch_size, n_cells), start, paths)
         if on_batch:
             on_batch(done, len(pending))
     return count

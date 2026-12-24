@@ -19,7 +19,7 @@ from accessmetrics.r5engine import (
     matrix_frame,
     snap_cells,
 )
-from accessmetrics.service_day import core_departures, supplement_departure
+from accessmetrics.service_day import core_departures
 
 CORE_WINDOW = dt.timedelta(minutes=1)
 
@@ -33,13 +33,13 @@ class Router(Protocol):
     def snapped_lonlat(self) -> np.ndarray:
         """Return (n, 2) lon, lat of each cell on its street, NaN if none."""
 
-    def core_rows(self, origins: list[int], day: dt.date) -> np.ndarray:
+    def core_rows(self, origins: list[int], start: dt.datetime) -> np.ndarray:
         """Return float (9, b, n): one one-minute run per core departure."""
 
     def supplement_rows(
         self,
         origins: list[int],
-        day: dt.date,
+        start: dt.datetime,
     ) -> dict[int, np.ndarray]:
         """Return percentile to float (b, n) over the supplement window."""
 
@@ -110,7 +110,7 @@ class R5Router:
             percentiles,
         )
 
-    def core_rows(self, origins: list[int], day: dt.date) -> np.ndarray:
+    def core_rows(self, origins: list[int], start: dt.datetime) -> np.ndarray:
         """Return float (9, b, n): one one-minute run per core departure."""
         return np.stack(
             [
@@ -121,19 +121,19 @@ class R5Router:
                     percentiles=[MEDIAN],
                     max_time=dt.timedelta(minutes=MAX_TIME_MIN),
                 )[MEDIAN]
-                for departure in core_departures(day)
+                for departure in core_departures(start)
             ],
         )
 
     def supplement_rows(
         self,
         origins: list[int],
-        day: dt.date,
+        start: dt.datetime,
     ) -> dict[int, np.ndarray]:
         """Return percentile to float (b, n) over the supplement window."""
         return self.travel_times(
             origins,
-            departure=supplement_departure(day),
+            departure=start,
             window=dt.timedelta(minutes=SUPPLEMENT_WINDOW_MIN),
             percentiles=list(SUPPLEMENT_PERCENTILES),
             max_time=dt.timedelta(minutes=MAX_TIME_MIN),

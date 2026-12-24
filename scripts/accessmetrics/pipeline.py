@@ -6,10 +6,10 @@ from accessmetrics.domainrun import city_tables
 from accessmetrics.fingerprint import check_fingerprint
 from accessmetrics.manifest import build_fingerprint, build_manifest
 from accessmetrics.output import publish
-from accessmetrics.prepare import load_run, locate
+from accessmetrics.prepare import load_run
 from accessmetrics.probe import build_router
 from accessmetrics.progress import Progress
-from accessmetrics.runmodels import RouterFactory, Run
+from accessmetrics.runmodels import Located, RouterFactory, Run
 from accessmetrics.runner import assemble, run_batches
 from accessmetrics.stop import AccessibilityStop
 from accessmetrics.unsnapped import check_unsnapped
@@ -46,7 +46,7 @@ def _route(
         run_batches(
             router,
             n_cells=len(run.city.cells),
-            day=run.found.day.day,
+            start=run.found.start,
             work_dir=run.found.work_dir,
             batch_size=batch_size,
             on_batch=progress,
@@ -81,13 +81,12 @@ def _outputs(
 
 def run_city(
     data_dir: Path,
+    found: Located,
     *,
-    gtfs: Path | None,
     batch_size: int,
     router_factory: RouterFactory,
 ) -> Path:
     """Run the whole method and return the finished output directory."""
-    found = locate(data_dir, gtfs)
     if found.out_dir.exists():
         raise AccessibilityStop(
             f'{found.out_dir} already exists, not overwritten',

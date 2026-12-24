@@ -16,10 +16,11 @@ def r5_router(osm_pbf: Path, gtfs_zip: Path, cells: list):
 def run_command(args: argparse.Namespace) -> None:
     """Run the whole method and name the output directory."""
     from accessmetrics.pipeline import run_city  # noqa: PLC0415
+    from accessmetrics.prepare import locate  # noqa: PLC0415
 
     out_dir = run_city(
         args.data_dir,
-        gtfs=args.gtfs,
+        locate(args.data_dir, args.gtfs, args.start),
         batch_size=args.batch_size,
         router_factory=r5_router,
     )

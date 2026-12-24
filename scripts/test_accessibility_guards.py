@@ -51,7 +51,7 @@ def run_with(data_dir: Path) -> Path:
     """Run the pipeline on the synthetic city with a fake router."""
     return run_city(
         data_dir,
-        gtfs=None,
+        prepare.locate(data_dir, None),
         batch_size=BATCH,
         router_factory=table_factory(),
     )

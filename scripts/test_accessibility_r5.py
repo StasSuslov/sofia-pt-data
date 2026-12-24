@@ -40,6 +40,7 @@ NODE_STEP_M = 100
 O_M, A_M, B_M, D_M = 0, 200, 5800, 6000
 X_NORTH_M = 10000
 SERVICE_DAY = dt.date.fromisoformat('2026-12-14')
+CORE_START = dt.datetime.combine(SERVICE_DAY, dt.time(7, 0))
 MEDIAN = 50
 P25, P75 = 25, 75
 CORE_COUNT = 9
@@ -255,7 +256,7 @@ def test_core_rows(router):
 
     From 07:45 the walker reaches A after the last bus, so D is out of reach.
     """
-    rows = router.core_rows([0, 1], SERVICE_DAY)
+    rows = router.core_rows([0, 1], CORE_START)
     assert rows.shape == (CORE_COUNT, 2, 3)
     o_to_d = rows.T[1, 0]  # (n, b, 9) to the nine runs
     reachable, missing = np.split(o_to_d, [3])
@@ -273,7 +274,7 @@ def test_supplement_rows(router):
     fourteen values lie in 11.5 to 17.5, then 18.5, 19.5 and so on once
     each, which puts it near 33 to 34.
     """
-    rows = router.supplement_rows([0], SERVICE_DAY)
+    rows = router.supplement_rows([0], CORE_START)
     assert sorted(rows) == [P25, MEDIAN, P75]
     assert rows[P25].shape == (1, 3)
     assert 32 <= rows[P25][0, 1] <= 34  # noqa: WPS432
