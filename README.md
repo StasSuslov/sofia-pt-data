@@ -64,6 +64,9 @@ question and names its data and its limits:
   Static shapes and derives one speed sample per 200 m segment. Monday to
   Friday samples become a "typical weekday" median per segment and
   15-minute time slot.
+- `scripts/commercial_speed.py` compares scheduled and observed speed by mode,
+  time at stops included, over the weekdays you give it, and writes the
+  figures and the chart in one run.
 - `scripts/export_web.py` turns that aggregation into the small,
   timeslot-sliced JSON files a browser fetches on its own, with no backend.
 - `scripts/fetch_data.sh` and `scripts/scheduled_fetch.sh` pull the archive

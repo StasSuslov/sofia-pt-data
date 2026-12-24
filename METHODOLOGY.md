@@ -879,6 +879,23 @@ name on the chart.
   `trip_id`, it counts as a tram.
 - One month, weekdays only. It says nothing about weekends or other seasons.
 
+**Added after the first run, 24 December 2026.** Once I had the November
+figures I found three things the text above leaves out. No rule changed, and
+neither did a figure.
+
+- A trip that starts after midnight counts on the date it ran, although it
+  belongs to the timetable of the day before. On a Monday that is Sunday's
+  timetable, so the trip counts as observed without being among Monday's
+  scheduled trips. Of 291,508 fully observed trips over the 21 days, 187 are
+  not in their date's timetable, 186 of them on the five Mondays.
+- Where a position fits several places on the route, I take the one nearest to
+  the previous fix. On 18 November that put a fix behind the closest point of
+  the route by a median of 10 m for trams, 39 m for trolleybuses and 40 m for
+  buses. The lag applies at both ends of the stretch, so I expect most of it to
+  cancel out. I have not measured what is left.
+- On 13 November the archive has no positions for 186 seconds, from 09:22:46 to
+  09:25:52 UTC. A trip that passed a stop of its stretch in that gap drops out.
+
 ## Integrity and provenance
 
 Each day's archive file ships with a manifest (`scripts/generate_manifest.py`)

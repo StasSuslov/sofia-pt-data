@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 330" font-family="Helvetica,Arial,sans-serif" width="820" height="330">
+<rect width="820" height="330" fill="#ffffff"/>
+<text x="24" y="26" font-size="15" fill="#111">Commercial speed by mode, Sofia</text>
+<text x="24" y="45" font-size="12" fill="#555">21 weekdays, 2026-11-02 to 2026-11-30, time at stops included</text>
+<circle cx="30" cy="64" r="6" fill="#8a94a0" stroke="#ffffff" stroke-width="2"/>
+<text x="42" y="68" font-size="12" fill="#555">timetable, value above</text>
+<circle cx="200" cy="64" r="6" fill="#1a4f8a" stroke="#ffffff" stroke-width="2"/>
+<text x="212" y="68" font-size="12" fill="#555">observed, value below</text>
+<path d="M170.0 80L170.0 262" stroke="#dcdcdc" stroke-width="1"/>
+<text x="170.0" y="280" font-size="12" text-anchor="middle" fill="#555">0</text>
+<path d="M286.0 80L286.0 262" stroke="#dcdcdc" stroke-width="1"/>
+<text x="286.0" y="280" font-size="12" text-anchor="middle" fill="#555">5</text>
+<path d="M402.0 80L402.0 262" stroke="#dcdcdc" stroke-width="1"/>
+<text x="402.0" y="280" font-size="12" text-anchor="middle" fill="#555">10</text>
+<path d="M518.0 80L518.0 262" stroke="#dcdcdc" stroke-width="1"/>
+<text x="518.0" y="280" font-size="12" text-anchor="middle" fill="#555">15</text>
+<path d="M634.0 80L634.0 262" stroke="#dcdcdc" stroke-width="1"/>
+<text x="634.0" y="280" font-size="12" text-anchor="middle" fill="#555">20</text>
+<path d="M750.0 80L750.0 262" stroke="#dcdcdc" stroke-width="1"/>
+<text x="750.0" y="280" font-size="12" text-anchor="middle" fill="#555">25 km/h</text>
+<text x="24" y="117" font-size="15" fill="#111">Trams</text>
+<path d="M539.3 113L517.2 113" stroke="#c4cad1" stroke-width="3"/>
+<circle cx="539.3" cy="113" r="6" fill="#8a94a0" stroke="#ffffff" stroke-width="2"/>
+<text x="539.3" y="100" font-size="12" text-anchor="middle" paint-order="stroke" stroke="#ffffff" stroke-width="5" fill="#555">15.9</text>
+<circle cx="517.2" cy="113" r="6" fill="#1a4f8a" stroke="#ffffff" stroke-width="2"/>
+<text x="517.2" y="135" font-size="12" text-anchor="middle" paint-order="stroke" stroke="#ffffff" stroke-width="5" fill="#555">15.0</text>
+<text x="24" y="177" font-size="15" fill="#111">Trolleybuses</text>
+<path d="M564.7 173L527.3 173" stroke="#c4cad1" stroke-width="3"/>
+<circle cx="564.7" cy="173" r="6" fill="#8a94a0" stroke="#ffffff" stroke-width="2"/>
+<text x="564.7" y="160" font-size="12" text-anchor="middle" paint-order="stroke" stroke="#ffffff" stroke-width="5" fill="#555">17.0</text>
+<circle cx="527.3" cy="173" r="6" fill="#1a4f8a" stroke="#ffffff" stroke-width="2"/>
+<text x="527.3" y="195" font-size="12" text-anchor="middle" paint-order="stroke" stroke="#ffffff" stroke-width="5" fill="#555">15.4</text>
+<text x="24" y="237" font-size="15" fill="#111">Buses</text>
+<path d="M669.8 233L630.3 233" stroke="#c4cad1" stroke-width="3"/>
+<circle cx="669.8" cy="233" r="6" fill="#8a94a0" stroke="#ffffff" stroke-width="2"/>
+<text x="669.8" y="220" font-size="12" text-anchor="middle" paint-order="stroke" stroke="#ffffff" stroke-width="5" fill="#555">21.5</text>
+<circle cx="630.3" cy="233" r="6" fill="#1a4f8a" stroke="#ffffff" stroke-width="2"/>
+<text x="630.3" y="255" font-size="12" text-anchor="middle" paint-order="stroke" stroke="#ffffff" stroke-width="5" fill="#555">19.8</text>
+<text x="24" y="312" font-size="12" fill="#555">Second stop to next-to-last stop of every trip the archive follows past each stop in between.</text>
+</svg>
