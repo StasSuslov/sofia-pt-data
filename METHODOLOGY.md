@@ -463,8 +463,8 @@ site cannot list a directory.
 
 ## Accessibility by scheduled public transport
 
-No result exists yet. This section went out first, and the run that follows it
-has to match it.
+This section went out before the first run, and every run has to match it. I
+have not published a result yet.
 
 The question: how many residents can you reach from your home by public
 transport and on foot within 30 and 45 minutes on a weekday morning, and how
@@ -691,6 +691,93 @@ file it was built from.
   better reading.
 - The window is the morning, 07:00 to 09:00. The evening peak is outside it.
 - The engine works in whole minutes, as in the scheduled run.
+
+## Accessibility in the evening window
+
+This section went out before any evening accessibility figure was computed,
+scheduled or observed. The runs that follow it have to match it.
+
+I did not write it blind. The morning runs of the section above were finished,
+and I had seen their results. From the archive I also knew that line 94 is
+slow around 17:00 in both directions, and that its buses come in pairs more
+often in the evening than in the morning. That is why I add the evening. This
+section fixes how I measure it.
+
+The question: what do congestion and irregular running on one line cost its
+passengers between 17:00 and 19:00?
+
+**What changes.** Only the time of day. The nine departures run every 15
+minutes from 17:00 to 19:00 local time, and the minute-by-minute window covers
+17:00 to 18:59. A trip may take 60 minutes, so buses running until 20:00
+count. The snapshot, the service day, the hexagons, the population, the
+engine, its limits and the rounding stay as in the morning.
+
+**Runs.** Eight, all on line 94 and the service day 2026-12-14: scheduled,
+observed, uncongested, and a replay of each weekday from 7 to 11 December
+2026. The scheduled run reads the snapshot of 2026-12-13 as the city issued
+it. The other seven read the same feed copies as the morning runs, because
+each copy already holds the whole day; the SHA-256 in the manifests shows that
+they match. The 30 weekdays behind the link times and the threshold of 20
+trips stay too.
+Between 17:00 and 19:59, every link has 20 trips or more in every hour, except
+the last one in each direction, which keeps the timetable.
+
+**Two directions of travel.** In the morning I count the residents you can
+reach from your home. In the evening most people are on their way back, so I
+count twice, from the same travel times:
+
+- *Outbound*, as in the morning: the residents you can reach from a hexagon.
+- *Homeward*: the residents who can reach that hexagon, leaving from their own
+  within the same window. It shows how well a home is connected when people
+  return to it.
+
+Homeward is the main reading for the evening, and outbound is the one to
+compare with the morning. Averaged over a whole area with resident weights,
+the two are equal, because both count the same pairs of residents. They differ
+only by hexagon and by part of the city. I compute performance for outbound
+only, because proximity is defined from the origin.
+
+**What I report.** The three differences of the section above, now between
+evening runs only, for 30 and 45 minutes, for the mean of nine departures and
+for the three percentiles. I give them for each area and by distance from the
+hexagon's point to the nearest stop of line 94 in a straight line: up to 400
+m, 400 to 800 m, 800 to 2,000 m, and beyond. The main figure is the
+resident-weighted average up to 400 m. Next to it I give the number of
+residents in hexagons that lose or gain at least 5%. The bands and the 5% come
+from the morning analysis, where I picked them after the runs; here they are
+fixed in advance. They cover the municipality; the urban centre gets its
+averages only.
+
+I report each replay day on its own and the mean of the five. For the replay,
+the percentiles over every minute come first, because departures 15 minutes
+apart can miss a pair of buses.
+
+To compare the evening with the morning, I put the same difference from both
+windows side by side, each as a percentage of its own baseline. I do not
+subtract evening accessibility from morning accessibility and call the result
+congestion: the timetable differs between the two windows as well.
+
+**What would count as an answer.** I read one number: homeward, 30 minutes,
+the 50th percentile, up to 400 m from the line. If replay minus observed is a
+loss there on at least four of the five days and on their mean, I say that
+the line ran worse for its passengers on those evenings than usual congestion
+explains. Otherwise I say that five days do not show it. Either way I report
+all five.
+
+**Limits of the evening window.**
+
+- Replay minus observed mixes two things: irregular departures and pairs, and
+  how that day's traffic differed from the median of 30 weekdays. Five days
+  cannot separate them. This holds for the morning as well.
+- Pairs stay frequent after 19:00. The window catches them only on trips that
+  started earlier.
+- Homeward trips start where people live, because residents are the only
+  population I have. Real evening trips start at jobs, schools and shops,
+  which are more concentrated in the centre.
+- Other lines keep their timetable. In the evening peak they are slowed too,
+  so the difference still understates what traffic does to the corridor, and
+  transfers to those lines look more reliable than they are.
+- The limits of the two sections above apply here too.
 
 ## Integrity and provenance
 
