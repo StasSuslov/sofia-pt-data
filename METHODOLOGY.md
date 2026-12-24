@@ -779,6 +779,106 @@ all five.
   transfers to those lines look more reliable than they are.
 - The limits of the two sections above apply here too.
 
+## Commercial speed by mode, scheduled and observed
+
+This section went out before I computed any commercial speed by mode, scheduled
+or observed. The run that follows it has to match it.
+
+I did not write it blind. I had already compared the running times of one bus
+line, 94, with its timetable, and I had seen the archive's speed map, which you
+can filter by mode. To set the rules below I counted, for two days, how many
+trips the archive follows from which stop to which. I printed no running time
+and no speed from that count.
+
+The question: how fast does the timetable expect a tram, a trolleybus and a bus
+to carry you, and how fast do they go?
+
+**Commercial speed** is distance divided by time, with the time at stops
+included and the wait at the terminal left out.
+
+**The measured stretch.** I measure each trip from its second stop to its
+next-to-last one. The archive cannot time whole trips. On 18 November 2026 it
+gave a passage time at the last stop for none of 3,484 tram runs, 1 of 2,647
+trolleybus runs and 273 of 8,912 bus runs. At the first stop, it gave one for
+60% to 78% of runs, depending on the mode, and a vehicle waiting there can look
+like a slow one. The stretch between the second stop and the next-to-last holds
+90% of the distance between the first and last stops for trams and 93% for
+trolleybuses and buses.
+
+**Observed trips.** Passage times follow the rules under "Accessibility with
+observed running times", with the 60 m, 30 m, 2,500 m and 180 s limits and the
+minimum of five fixes unchanged, now for every route. A trip counts as fully
+observed if it has a passage time at every stop of the stretch. Trips with
+fewer than four stops are out. If two vehicles report the same trip on the same
+day and both qualify, I keep the one with more fixes. A trip that crosses local
+midnight is split between two day files and drops out.
+
+**Scheduled trips.** For each fully observed trip I take the timetable of the
+same `trip_id` from that day's static snapshot, over the same two stops. An
+identifier missing from it is looked up in the next snapshot, as under
+Preprocessing. Both speeds therefore cover the same trips and the same metres,
+and an error in the distance changes both by the same percentage.
+
+**Days.** The 21 weekdays of November 2026, 2 to 30 November. None ran a reduced
+timetable, each has its own static snapshot, and the raw files are public as
+version 4 of the dataset (doi:10.5281/zenodo.25096648). All hours of the day
+count.
+
+**Modes.** `route_type` in `routes.txt`: 0 for trams, 11 for trolleybuses, 3
+for buses. The metro is in the timetable but not in the vehicle positions, so
+it has no observed speed and stays out.
+
+**The figure for a mode.** I add up the metres of all its fully observed trips
+over the 21 days and divide by the sum of their times, once with scheduled
+times and once with observed ones. Long and frequent routes weigh more, as they
+do in the kilometres the network runs. The gap is observed minus scheduled, in
+km/h and as a percentage of scheduled.
+
+**What I report.** One chart: two points per mode, scheduled and observed, on
+an axis that starts at zero. Next to it, a table with, for each mode:
+
+- both speeds, the gap, and the lowest and highest daily gap of the 21 days;
+- the number of fully observed trips and their share of scheduled trips;
+- the median over trips of each trip's own gap, to show whether a few very slow
+  trips make the result;
+- the scheduled speed of all scheduled trips on the same stretch, observed or
+  not, to show whether the observed ones are typical;
+- both speeds for trips that pass their second stop, by the timetable, at
+  07:00 to 08:59, 11:00 to 12:59 and 17:00 to 18:59.
+
+**What would count as an answer.** I say that a mode runs slower or faster than
+its timetable if the daily gap has the same sign on at least 17 of the 21 days
+and the median trip gap has that sign too. Otherwise I say that November does
+not show a difference. I report all three modes either way. If fewer than 80%
+of a mode's scheduled trips are fully observed, I print its share beside its
+name on the chart.
+
+**Limits.**
+
+- Modes run on different streets, with different stop spacing, and the feeds do
+  not say where a vehicle has its own lane or track. A difference between modes
+  describes the lines they serve and does not show what would happen if you
+  swapped one vehicle for another.
+- This is speed, not punctuality. A tram that leaves ten minutes late and keeps
+  its running time shows no gap.
+- A trip nobody observed is missing. On 4 and 18 November the rules above kept
+  96% to 98% of scheduled tram trips, 87% to 88% of trolleybus trips and 92% to
+  93% of bus trips. The archive cannot tell a cancelled trip from one whose
+  tracker was off.
+- Time at stops is part of both speeds. The timetable gives one time per stop,
+  so I cannot separate boarding from driving. A driver who waits at a stop to
+  get back on schedule lowers the observed speed.
+- Timetable times are mostly whole minutes: 96% of the stop times on
+  18 November. One trip can be off by up to a minute. I expect the rounding to
+  cancel out over thousands of trips.
+- Positions arrive every 45 seconds, and a passage time is an interpolation
+  between two of them.
+- The first and last links are missing, and with them the streets around the
+  terminals.
+- The mode is that of the route. If a bus replaces a tram under the tram's
+  `trip_id`, it counts as a tram.
+- One month, weekdays only. It says nothing about weekends or other seasons.
+
 ## Integrity and provenance
 
 Each day's archive file ships with a manifest (`scripts/generate_manifest.py`)
