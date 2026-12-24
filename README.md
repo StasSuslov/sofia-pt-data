@@ -22,6 +22,7 @@ question and names its data and its limits:
 - [2026-09-09: the evening peak against midday, in a school-holiday week](https://github.com/StasSuslov/sofia-pt-data/blob/main/reports/2026-09-09-peak-vs-permanent.en.md)
 - [2026-09-21: the same question in the first school week](https://github.com/StasSuslov/sofia-pt-data/blob/main/reports/2026-09-21-school-week-repeat.en.md)
 - [2026-11-07: the same question seven weeks into term](https://github.com/StasSuslov/sofia-pt-data/blob/main/reports/2026-11-07-seven-term-weeks.en.md)
+- [2026-12-24: commercial speed by mode, scheduled and observed, in November](https://github.com/StasSuslov/sofia-pt-data/blob/main/reports/2026-12-24-commercial-speed-by-mode.en.md)
 
 ## What's here
 
